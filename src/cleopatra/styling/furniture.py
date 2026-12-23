@@ -110,7 +110,8 @@ def _round_ground_length(metres: float, system: str) -> tuple[float, str, float]
     units = _UNIT_SYSTEMS[system]
     label, size = next((unit for unit in units if budget >= unit[1]), units[-1])
     power = 10.0 ** np.floor(np.log10(budget / size))
-    step = max(s for s in _ROUND_STEPS if s == 1.0 or s * power * size <= budget)
+    fitting = [step for step in _ROUND_STEPS if step * power * size <= budget]
+    step = max(fitting, default=1.0)
     return float(f"{step * power:.6g}"), label, size
 
 
