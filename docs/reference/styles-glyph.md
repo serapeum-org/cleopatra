@@ -96,6 +96,8 @@ Reusable, glyph-independent legend helpers that attach a legend to any `Axes`:
 - `width_legend` — a legend whose line *widths* encode magnitude.
 - `colorbar_legend` — attach a colorbar for a `ScalarMappable`.
 - `histogram_legend` — a colour-mapped histogram drawn as a compact legend.
+- `histogram_colorbar` (in `cleopatra.styling.colorbar`) — a colorbar with the value distribution
+  drawn beside it, on the same axis and in the same colours.
 
 ::: cleopatra.styling.styles.disjoint_legend
     options:
@@ -134,6 +136,12 @@ Reusable, glyph-independent legend helpers that attach a legend to any `Axes`:
       heading_level: 3
 
 ::: cleopatra.styling.styles.histogram_legend
+    options:
+      show_root_heading: true
+      show_source: true
+      heading_level: 3
+
+::: cleopatra.styling.colorbar.histogram_colorbar
     options:
       show_root_heading: true
       show_source: true

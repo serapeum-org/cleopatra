@@ -11,11 +11,27 @@ import it without depending on `array_glyph`. `cleopatra.glyphs.gridded.array_gl
 """
 
 import warnings
+from collections.abc import Sequence
 from typing import Any, Literal
 
+import numpy as np
+from matplotlib.axes import Axes
+from matplotlib.cm import ScalarMappable
+from matplotlib.colorbar import Colorbar
 from matplotlib.colors import to_rgb
+from matplotlib.contour import ContourSet
 
 from cleopatra.styling.styles import DEFAULT_OPTIONS as STYLE_DEFAULTS
+from cleopatra.styling.styles import colorbar_legend, histogram_legend
+
+#: Depth of the `histogram_colorbar` histogram, in colorbar thicknesses.
+_HISTOGRAM_DEPTH = 3.0
+
+#: Gap between that histogram and the colorbar, in colorbar thicknesses.
+_HISTOGRAM_GAP = 0.15
+
+#: Matplotlib's default colorbar `pad` on each side of the plot.
+_DEFAULT_PADS = {"right": 0.05, "left": 0.10, "top": 0.05, "bottom": 0.15}
 
 
 def _implied_orientation(location: str | None) -> str | None:
@@ -462,3 +478,192 @@ def _resolve_colorbar(colorbar: bool | ColorBar | None) -> dict:
             ```
     """
     return ColorBar.resolve(colorbar)
+
+
+def _finite_mapped_values(
+    mappable: ScalarMappable, values: np.ndarray | None
+) -> np.ndarray:
+    """Return the unmasked finite data a colorbar histogram should count.
+
+    Args:
+        mappable: The mappable whose array is used when `values` is `None`.
+        values: Explicit data, overriding the mappable's own array.
+
+    Returns:
+        np.ndarray: The 1-D finite values.
+
+    Raises:
+        ValueError: If the mappable carries no data of its own (including a
+            contour set, whose array is its levels), or none is finite.
+    """
+    if values is None:
+        values = None if isinstance(mappable, ContourSet) else mappable.get_array()
+        if values is None:
+            raise ValueError(
+                "The mappable does not carry the plotted data; pass the data as "
+                "`values`."
+            )
+    finite = np.ma.masked_invalid(np.ma.asarray(values, dtype=float)).compressed()
+    if finite.size == 0:
+        raise ValueError("No finite values to histogram.")
+    return finite
+
+
+def _histogram_pad(
+    parents: Axes | Sequence[Axes], location: str, cbar_kw: dict
+) -> dict[str, float]:
+    """Return the colorbar `pad` option that leaves room for the histogram.
+
+    Args:
+        parents: The axes (one or several) the colorbar takes space from.
+        location: The side of the plot the colorbar is on.
+        cbar_kw: The caller's colorbar options (`shrink` and `aspect` set the
+            bar thickness, and with it the histogram depth).
+
+    Returns:
+        dict[str, float]: Matplotlib's default pad plus the histogram depth, or
+        nothing when the caller set `pad` / `cax` or the figure's layout engine
+        already makes room.
+    """
+    axes = [parents] if isinstance(parents, Axes) else list(np.ravel(parents))
+    if not axes or location not in _DEFAULT_PADS or {"pad", "cax"} & cbar_kw.keys():
+        return {}
+    engine = axes[0].figure.get_layout_engine()
+    if engine is not None and not engine.colorbar_gridspec:
+        return {}
+    boxes = [parent.get_window_extent() for parent in axes]
+    width = max(box.x1 for box in boxes) - min(box.x0 for box in boxes)
+    height = max(box.y1 for box in boxes) - min(box.y0 for box in boxes)
+    vertical = _implied_orientation(location) == "vertical"
+    along, across = (height, width) if vertical else (width, height)
+    thickness = along * cbar_kw.get("shrink", 1.0) / cbar_kw.get("aspect", 20)
+    depth = (_HISTOGRAM_DEPTH + _HISTOGRAM_GAP) * thickness / across
+    return {"pad": _DEFAULT_PADS[location] + depth}
+
+
+def histogram_colorbar(
+    mappable: ScalarMappable,
+    *,
+    ax: Axes | Sequence[Axes] | None = None,
+    values: np.ndarray | None = None,
+    bins: int = 50,
+    orientation: str | None = None,
+    **cbar_kw: Any,
+) -> tuple[Colorbar, Axes]:
+    """Draw a colorbar with the distribution of the values beside it.
+
+    The histogram shares the colorbar's value axis and takes its colours from
+    the same colormap and norm, so each bar sits next to the colour it counts.
+    It is drawn on the side of the bar facing away from the tick labels. Bins
+    are evenly spaced along the bar on linear, log, power and classified scales;
+    a norm without an inverse (`MidpointNormalize`) gets bins of equal value
+    width instead.
+
+    Args:
+        mappable: The artist to describe, e.g. the result of `ax.imshow`.
+        ax: The axes to take space from, or a sequence of axes for a bar that
+            spans them. Defaults to the mappable's own axes.
+        values: The data to count. Defaults to the mappable's array; required
+            for a contour set, which carries only its levels. Masked and
+            non-finite entries, and values outside the colour limits, are not
+            counted.
+        bins: The number of histogram bars. Must be `>= 1`.
+        orientation: `"vertical"` or `"horizontal"`. `None` follows a
+            `location` in `cbar_kw` and is otherwise vertical.
+        **cbar_kw (Any): Forwarded to `Figure.colorbar` (e.g. `label`,
+            `location`, `shrink`, `extend`). `pad` defaults to a gap wide
+            enough for the histogram.
+
+    Returns:
+        tuple[Colorbar, Axes]: The colorbar and the histogram's axes.
+
+    Raises:
+        ValueError: If `bins < 1`, `orientation` is unknown, there is no finite
+            data to count, a contour set is given without `values`, or no axes
+            can be determined.
+
+    Examples:
+        - A skewed field, with one bar per bin:
+            ```python
+            >>> import matplotlib
+            >>> matplotlib.use("Agg")
+            >>> import matplotlib.pyplot as plt
+            >>> import numpy as np
+            >>> from cleopatra.styling.colorbar import histogram_colorbar
+            >>> field = np.random.default_rng(0).gamma(2.0, size=(100, 100))
+            >>> fig, ax = plt.subplots()
+            >>> image = ax.imshow(field, cmap="viridis")
+            >>> cbar, hist_ax = histogram_colorbar(image, bins=20, label="depth [m]")
+            >>> cbar.ax.get_ylabel()
+            'depth [m]'
+            >>> len(hist_ax.patches)
+            20
+            >>> plt.close(fig)
+
+            ```
+        - Below the plot, for filled contours:
+            ```python
+            >>> import matplotlib
+            >>> matplotlib.use("Agg")
+            >>> import matplotlib.pyplot as plt
+            >>> import numpy as np
+            >>> from cleopatra.styling.colorbar import histogram_colorbar
+            >>> field = np.random.default_rng(0).gamma(2.0, size=(20, 20))
+            >>> fig, ax = plt.subplots()
+            >>> contours = ax.contourf(field)
+            >>> cbar, hist_ax = histogram_colorbar(
+            ...     contours, values=field, bins=10, location="bottom"
+            ... )
+            >>> cbar.orientation
+            'horizontal'
+            >>> plt.close(fig)
+
+            ```
+
+    See Also:
+        cleopatra.styling.styles.colorbar_legend: The plain colorbar.
+        cleopatra.styling.styles.histogram_legend: The histogram on its own.
+    """
+    if bins < 1:
+        raise ValueError(f"bins must be >= 1, got {bins!r}.")
+    data = _finite_mapped_values(mappable, values)
+    location = cbar_kw.get("location")
+    if orientation is None:
+        orientation = _implied_orientation(location) or "vertical"
+    _validate_orientation(orientation)
+    vertical = orientation == "vertical"
+    parents = ax if ax is not None else getattr(mappable, "axes", None)
+    if parents is not None:
+        side = location or ("right" if vertical else "bottom")
+        cbar_kw.update(_histogram_pad(parents, side, cbar_kw))
+    cbar = colorbar_legend(mappable, ax, orientation=orientation, **cbar_kw)
+
+    # Work in the colorbar axis' own scale rather than with `norm.inverse`,
+    # which a `BoundaryNorm` does not have.
+    scale = cbar.long_axis.get_transform()
+    lo, hi = scale.transform(np.array([cbar.vmin, cbar.vmax], dtype=float))
+    edges = np.sort(scale.inverted().transform(np.linspace(lo, hi, bins + 1)))
+    edges[[0, -1]] = sorted((cbar.vmin, cbar.vmax))
+
+    start = -(_HISTOGRAM_DEPTH + _HISTOGRAM_GAP)
+    if cbar.long_axis.get_ticks_position() in ("left", "bottom"):
+        start = 1.0 + _HISTOGRAM_GAP
+    if vertical:
+        bounds, shared = (start, 0.0, _HISTOGRAM_DEPTH, 1.0), {"sharey": cbar.ax}
+    else:
+        bounds, shared = (0.0, start, 1.0, _HISTOGRAM_DEPTH), {"sharex": cbar.ax}
+    hist_ax = cbar.ax.inset_axes(bounds, **shared)
+    limits = cbar.ax.axis()
+    histogram_legend(
+        hist_ax,
+        data,
+        cmap=cbar.cmap,
+        norm=cbar.norm,
+        bins=edges,
+        orientation="horizontal" if vertical else "vertical",
+    )
+    cbar.ax.axis(limits)
+    if start < 0:  # keep the bars growing away from the colorbar
+        (hist_ax.xaxis if vertical else hist_ax.yaxis).set_inverted(True)
+    hist_ax.axis("off")
+    return cbar, hist_ax

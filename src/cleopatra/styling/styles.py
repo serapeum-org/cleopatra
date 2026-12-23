@@ -1350,7 +1350,7 @@ def histogram_legend(
     mappable: ScalarMappable | None = None,
     cmap=None,
     norm: colors.Normalize | None = None,
-    bins: int = 20,
+    bins: int | np.ndarray = 20,
     orientation: str = "vertical",
     **bar_kwargs,
 ) -> BarContainer:
@@ -1376,7 +1376,8 @@ def histogram_legend(
         norm: Normalization for mapping bin centres to colours. Falls
             back to the mappable's norm, then to a linear norm spanning
             the data.
-        bins: Number of histogram bins. Default is 20.
+        bins: Number of histogram bins, or an array of bin edges. Default is
+            20.
         orientation: `"vertical"` (bars rise with count) or
             `"horizontal"` (bars extend rightwards). Default is
             `"vertical"`.
