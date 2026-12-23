@@ -2877,8 +2877,9 @@ geometry). It has two layers:</p>
 <li><code>night_polygon(when, ...)</code> — the filled night region as lon/lat rings, closed along the dark
     pole's edge when a pole is in darkness and otherwise split at the antimeridian so a flat map
     does not get a band smeared across the whole world.</li>
-<li><code>tissot_circles(lons, lats, radius_m, ...)</code> — geodesic circles of a fixed ground radius, in
-    lon/lat, for building a Tissot indicatrix.</li>
+<li><code>tissot_circles(lons, lats, radius_m, ...)</code> — geodesic circles in lon/lat, with one ground
+    radius for all of them (a Tissot indicatrix) or one per centre (points drawn at their real
+    size, such as a sampling radius).</li>
 </ul>
 </li>
 <li>
@@ -3714,27 +3715,7 @@ coordinates (already projected by the consumer).</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/cleopatra/basemap/solar.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-679">679</a></span>
-<span class="normal"><a href="#__codelineno-0-680">680</a></span>
-<span class="normal"><a href="#__codelineno-0-681">681</a></span>
-<span class="normal"><a href="#__codelineno-0-682">682</a></span>
-<span class="normal"><a href="#__codelineno-0-683">683</a></span>
-<span class="normal"><a href="#__codelineno-0-684">684</a></span>
-<span class="normal"><a href="#__codelineno-0-685">685</a></span>
-<span class="normal"><a href="#__codelineno-0-686">686</a></span>
-<span class="normal"><a href="#__codelineno-0-687">687</a></span>
-<span class="normal"><a href="#__codelineno-0-688">688</a></span>
-<span class="normal"><a href="#__codelineno-0-689">689</a></span>
-<span class="normal"><a href="#__codelineno-0-690">690</a></span>
-<span class="normal"><a href="#__codelineno-0-691">691</a></span>
-<span class="normal"><a href="#__codelineno-0-692">692</a></span>
-<span class="normal"><a href="#__codelineno-0-693">693</a></span>
-<span class="normal"><a href="#__codelineno-0-694">694</a></span>
-<span class="normal"><a href="#__codelineno-0-695">695</a></span>
-<span class="normal"><a href="#__codelineno-0-696">696</a></span>
-<span class="normal"><a href="#__codelineno-0-697">697</a></span>
-<span class="normal"><a href="#__codelineno-0-698">698</a></span>
-<span class="normal"><a href="#__codelineno-0-699">699</a></span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-699">699</a></span>
 <span class="normal"><a href="#__codelineno-0-700">700</a></span>
 <span class="normal"><a href="#__codelineno-0-701">701</a></span>
 <span class="normal"><a href="#__codelineno-0-702">702</a></span>
@@ -3788,81 +3769,101 @@ coordinates (already projected by the consumer).</p>
 <span class="normal"><a href="#__codelineno-0-750">750</a></span>
 <span class="normal"><a href="#__codelineno-0-751">751</a></span>
 <span class="normal"><a href="#__codelineno-0-752">752</a></span>
-<span class="normal"><a href="#__codelineno-0-753">753</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="__codelineno-0-679" name="__codelineno-0-679"></a><span class="k">def</span><span class="w"> </span><span class="nf">add_tissot</span><span class="p">(</span><span class="n">ax</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="n">ellipses</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">],</span> <span class="o">**</span><span class="n">style</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">PolyCollection</span><span class="p">:</span>
-<a id="__codelineno-0-680" name="__codelineno-0-680"></a><span class="w">    </span><span class="sd">"""Draw pre-projected Tissot rings on ``ax`` and return the artist.</span>
-<a id="__codelineno-0-681" name="__codelineno-0-681"></a>
-<a id="__codelineno-0-682" name="__codelineno-0-682"></a><span class="sd">    **cleopatra draws what it is given and computes no distortion**: the shape a</span>
-<a id="__codelineno-0-683" name="__codelineno-0-683"></a><span class="sd">    circle takes is a property of the consumer's projection, so the consumer</span>
-<a id="__codelineno-0-684" name="__codelineno-0-684"></a><span class="sd">    projects `tissot_circles` output through its own transform and passes the</span>
-<a id="__codelineno-0-685" name="__codelineno-0-685"></a><span class="sd">    result here. It draws the rings as an unfilled `PolyCollection` (outline only</span>
-<a id="__codelineno-0-686" name="__codelineno-0-686"></a><span class="sd">    by default) -- the same "sequence of polygons with differing vertex counts"</span>
-<a id="__codelineno-0-687" name="__codelineno-0-687"></a><span class="sd">    shape `cleopatra.glyphs.primitives.polygon_glyph.PolygonGlyph` handles -- and</span>
-<a id="__codelineno-0-688" name="__codelineno-0-688"></a><span class="sd">    preserves the current axis limits.</span>
-<a id="__codelineno-0-689" name="__codelineno-0-689"></a>
-<a id="__codelineno-0-690" name="__codelineno-0-690"></a><span class="sd">    Args:</span>
-<a id="__codelineno-0-691" name="__codelineno-0-691"></a><span class="sd">        ax: A matplotlib `~matplotlib.axes.Axes`.</span>
-<a id="__codelineno-0-692" name="__codelineno-0-692"></a><span class="sd">        ellipses: A sequence of ``(m, 2)`` vertex arrays in the axes' own</span>
-<a id="__codelineno-0-693" name="__codelineno-0-693"></a><span class="sd">            coordinates (already projected by the consumer).</span>
-<a id="__codelineno-0-694" name="__codelineno-0-694"></a><span class="sd">        **style: Style overrides forwarded to the underlying collection</span>
-<a id="__codelineno-0-695" name="__codelineno-0-695"></a><span class="sd">            (``facecolor``, ``edgecolor``, ``linewidth``, ...).</span>
-<a id="__codelineno-0-696" name="__codelineno-0-696"></a>
-<a id="__codelineno-0-697" name="__codelineno-0-697"></a><span class="sd">    Returns:</span>
-<a id="__codelineno-0-698" name="__codelineno-0-698"></a><span class="sd">        matplotlib.collections.PolyCollection: The Tissot artist.</span>
-<a id="__codelineno-0-699" name="__codelineno-0-699"></a>
-<a id="__codelineno-0-700" name="__codelineno-0-700"></a><span class="sd">    Raises:</span>
-<a id="__codelineno-0-701" name="__codelineno-0-701"></a><span class="sd">        TypeError: If ``ax`` is not a matplotlib Axes.</span>
-<a id="__codelineno-0-702" name="__codelineno-0-702"></a><span class="sd">        ValueError: If an ``ellipses`` element cannot be coerced to a float</span>
-<a id="__codelineno-0-703" name="__codelineno-0-703"></a><span class="sd">            ``(m, 2)`` array (e.g. a ragged ring), propagated from `numpy.asarray`.</span>
-<a id="__codelineno-0-704" name="__codelineno-0-704"></a>
-<a id="__codelineno-0-705" name="__codelineno-0-705"></a><span class="sd">    Examples:</span>
-<a id="__codelineno-0-706" name="__codelineno-0-706"></a><span class="sd">        - Draw two supplied rings (already in axes coordinates) and keep them:</span>
-<a id="__codelineno-0-707" name="__codelineno-0-707"></a><span class="sd">            ```python</span>
-<a id="__codelineno-0-708" name="__codelineno-0-708"></a><span class="sd">            &gt;&gt;&gt; import matplotlib</span>
-<a id="__codelineno-0-709" name="__codelineno-0-709"></a><span class="sd">            &gt;&gt;&gt; matplotlib.use("Agg")</span>
-<a id="__codelineno-0-710" name="__codelineno-0-710"></a><span class="sd">            &gt;&gt;&gt; import matplotlib.pyplot as plt</span>
-<a id="__codelineno-0-711" name="__codelineno-0-711"></a><span class="sd">            &gt;&gt;&gt; import numpy as np</span>
-<a id="__codelineno-0-712" name="__codelineno-0-712"></a><span class="sd">            &gt;&gt;&gt; theta = np.linspace(0, 2 * np.pi, 16)</span>
-<a id="__codelineno-0-713" name="__codelineno-0-713"></a><span class="sd">            &gt;&gt;&gt; circle = np.column_stack([np.cos(theta), np.sin(theta)])</span>
-<a id="__codelineno-0-714" name="__codelineno-0-714"></a><span class="sd">            &gt;&gt;&gt; fig, ax = plt.subplots()</span>
-<a id="__codelineno-0-715" name="__codelineno-0-715"></a><span class="sd">            &gt;&gt;&gt; art = add_tissot(ax, [circle, circle + 3.0], edgecolor="crimson")</span>
-<a id="__codelineno-0-716" name="__codelineno-0-716"></a><span class="sd">            &gt;&gt;&gt; len(art.get_paths())</span>
-<a id="__codelineno-0-717" name="__codelineno-0-717"></a><span class="sd">            2</span>
-<a id="__codelineno-0-718" name="__codelineno-0-718"></a><span class="sd">            &gt;&gt;&gt; art in ax.collections</span>
-<a id="__codelineno-0-719" name="__codelineno-0-719"></a><span class="sd">            True</span>
-<a id="__codelineno-0-720" name="__codelineno-0-720"></a>
-<a id="__codelineno-0-721" name="__codelineno-0-721"></a><span class="sd">            ```</span>
-<a id="__codelineno-0-722" name="__codelineno-0-722"></a><span class="sd">        - Generate geodesic circles with `tissot_circles` and draw them on a</span>
-<a id="__codelineno-0-723" name="__codelineno-0-723"></a><span class="sd">          lon/lat axes:</span>
-<a id="__codelineno-0-724" name="__codelineno-0-724"></a><span class="sd">            ```python</span>
-<a id="__codelineno-0-725" name="__codelineno-0-725"></a><span class="sd">            &gt;&gt;&gt; import matplotlib</span>
-<a id="__codelineno-0-726" name="__codelineno-0-726"></a><span class="sd">            &gt;&gt;&gt; matplotlib.use("Agg")</span>
-<a id="__codelineno-0-727" name="__codelineno-0-727"></a><span class="sd">            &gt;&gt;&gt; import matplotlib.pyplot as plt</span>
-<a id="__codelineno-0-728" name="__codelineno-0-728"></a><span class="sd">            &gt;&gt;&gt; from cleopatra.basemap.solar import tissot_circles</span>
-<a id="__codelineno-0-729" name="__codelineno-0-729"></a><span class="sd">            &gt;&gt;&gt; circles = tissot_circles([-90.0, 0.0, 90.0], [0.0, 0.0, 0.0], 5e5)</span>
-<a id="__codelineno-0-730" name="__codelineno-0-730"></a><span class="sd">            &gt;&gt;&gt; fig, ax = plt.subplots()</span>
-<a id="__codelineno-0-731" name="__codelineno-0-731"></a><span class="sd">            &gt;&gt;&gt; art = add_tissot(ax, circles, edgecolor="navy")</span>
-<a id="__codelineno-0-732" name="__codelineno-0-732"></a><span class="sd">            &gt;&gt;&gt; len(art.get_paths())</span>
-<a id="__codelineno-0-733" name="__codelineno-0-733"></a><span class="sd">            3</span>
-<a id="__codelineno-0-734" name="__codelineno-0-734"></a>
-<a id="__codelineno-0-735" name="__codelineno-0-735"></a><span class="sd">            ```</span>
-<a id="__codelineno-0-736" name="__codelineno-0-736"></a><span class="sd">    """</span>
-<a id="__codelineno-0-737" name="__codelineno-0-737"></a>    <span class="n">_validate_axes</span><span class="p">(</span><span class="n">ax</span><span class="p">)</span>
-<a id="__codelineno-0-738" name="__codelineno-0-738"></a>    <span class="n">verts</span> <span class="o">=</span> <span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">ring</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span> <span class="k">for</span> <span class="n">ring</span> <span class="ow">in</span> <span class="n">ellipses</span><span class="p">]</span>
-<a id="__codelineno-0-739" name="__codelineno-0-739"></a>
-<a id="__codelineno-0-740" name="__codelineno-0-740"></a>    <span class="n">opts</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"facecolor"</span><span class="p">:</span> <span class="s2">"none"</span><span class="p">,</span> <span class="s2">"edgecolor"</span><span class="p">:</span> <span class="s2">"black"</span><span class="p">,</span> <span class="s2">"linewidth"</span><span class="p">:</span> <span class="mf">0.8</span><span class="p">}</span>
-<a id="__codelineno-0-741" name="__codelineno-0-741"></a>    <span class="k">if</span> <span class="s2">"color"</span> <span class="ow">in</span> <span class="n">style</span><span class="p">:</span>
-<a id="__codelineno-0-742" name="__codelineno-0-742"></a>        <span class="c1"># `color` sets both face and edge; drop the split defaults to avoid a clash.</span>
-<a id="__codelineno-0-743" name="__codelineno-0-743"></a>        <span class="n">opts</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="s2">"facecolor"</span><span class="p">)</span>
-<a id="__codelineno-0-744" name="__codelineno-0-744"></a>        <span class="n">opts</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="s2">"edgecolor"</span><span class="p">)</span>
-<a id="__codelineno-0-745" name="__codelineno-0-745"></a>    <span class="n">opts</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">style</span><span class="p">)</span>
-<a id="__codelineno-0-746" name="__codelineno-0-746"></a>
-<a id="__codelineno-0-747" name="__codelineno-0-747"></a>    <span class="n">xlim</span><span class="p">,</span> <span class="n">ylim</span> <span class="o">=</span> <span class="n">ax</span><span class="o">.</span><span class="n">get_xlim</span><span class="p">(),</span> <span class="n">ax</span><span class="o">.</span><span class="n">get_ylim</span><span class="p">()</span>
-<a id="__codelineno-0-748" name="__codelineno-0-748"></a>    <span class="n">artist</span> <span class="o">=</span> <span class="n">PolyCollection</span><span class="p">(</span><span class="n">verts</span><span class="p">,</span> <span class="o">**</span><span class="n">opts</span><span class="p">)</span>
-<a id="__codelineno-0-749" name="__codelineno-0-749"></a>    <span class="n">artist</span><span class="o">.</span><span class="n">set_transform</span><span class="p">(</span><span class="n">ax</span><span class="o">.</span><span class="n">transData</span><span class="p">)</span>
-<a id="__codelineno-0-750" name="__codelineno-0-750"></a>    <span class="n">ax</span><span class="o">.</span><span class="n">add_collection</span><span class="p">(</span><span class="n">artist</span><span class="p">)</span>
-<a id="__codelineno-0-751" name="__codelineno-0-751"></a>    <span class="n">ax</span><span class="o">.</span><span class="n">set_xlim</span><span class="p">(</span><span class="n">xlim</span><span class="p">)</span>
-<a id="__codelineno-0-752" name="__codelineno-0-752"></a>    <span class="n">ax</span><span class="o">.</span><span class="n">set_ylim</span><span class="p">(</span><span class="n">ylim</span><span class="p">)</span>
-<a id="__codelineno-0-753" name="__codelineno-0-753"></a>    <span class="k">return</span> <span class="n">artist</span>
+<span class="normal"><a href="#__codelineno-0-753">753</a></span>
+<span class="normal"><a href="#__codelineno-0-754">754</a></span>
+<span class="normal"><a href="#__codelineno-0-755">755</a></span>
+<span class="normal"><a href="#__codelineno-0-756">756</a></span>
+<span class="normal"><a href="#__codelineno-0-757">757</a></span>
+<span class="normal"><a href="#__codelineno-0-758">758</a></span>
+<span class="normal"><a href="#__codelineno-0-759">759</a></span>
+<span class="normal"><a href="#__codelineno-0-760">760</a></span>
+<span class="normal"><a href="#__codelineno-0-761">761</a></span>
+<span class="normal"><a href="#__codelineno-0-762">762</a></span>
+<span class="normal"><a href="#__codelineno-0-763">763</a></span>
+<span class="normal"><a href="#__codelineno-0-764">764</a></span>
+<span class="normal"><a href="#__codelineno-0-765">765</a></span>
+<span class="normal"><a href="#__codelineno-0-766">766</a></span>
+<span class="normal"><a href="#__codelineno-0-767">767</a></span>
+<span class="normal"><a href="#__codelineno-0-768">768</a></span>
+<span class="normal"><a href="#__codelineno-0-769">769</a></span>
+<span class="normal"><a href="#__codelineno-0-770">770</a></span>
+<span class="normal"><a href="#__codelineno-0-771">771</a></span>
+<span class="normal"><a href="#__codelineno-0-772">772</a></span>
+<span class="normal"><a href="#__codelineno-0-773">773</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="__codelineno-0-699" name="__codelineno-0-699"></a><span class="k">def</span><span class="w"> </span><span class="nf">add_tissot</span><span class="p">(</span><span class="n">ax</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="n">ellipses</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">],</span> <span class="o">**</span><span class="n">style</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">PolyCollection</span><span class="p">:</span>
+<a id="__codelineno-0-700" name="__codelineno-0-700"></a><span class="w">    </span><span class="sd">"""Draw pre-projected Tissot rings on ``ax`` and return the artist.</span>
+<a id="__codelineno-0-701" name="__codelineno-0-701"></a>
+<a id="__codelineno-0-702" name="__codelineno-0-702"></a><span class="sd">    **cleopatra draws what it is given and computes no distortion**: the shape a</span>
+<a id="__codelineno-0-703" name="__codelineno-0-703"></a><span class="sd">    circle takes is a property of the consumer's projection, so the consumer</span>
+<a id="__codelineno-0-704" name="__codelineno-0-704"></a><span class="sd">    projects `tissot_circles` output through its own transform and passes the</span>
+<a id="__codelineno-0-705" name="__codelineno-0-705"></a><span class="sd">    result here. It draws the rings as an unfilled `PolyCollection` (outline only</span>
+<a id="__codelineno-0-706" name="__codelineno-0-706"></a><span class="sd">    by default) -- the same "sequence of polygons with differing vertex counts"</span>
+<a id="__codelineno-0-707" name="__codelineno-0-707"></a><span class="sd">    shape `cleopatra.glyphs.primitives.polygon_glyph.PolygonGlyph` handles -- and</span>
+<a id="__codelineno-0-708" name="__codelineno-0-708"></a><span class="sd">    preserves the current axis limits.</span>
+<a id="__codelineno-0-709" name="__codelineno-0-709"></a>
+<a id="__codelineno-0-710" name="__codelineno-0-710"></a><span class="sd">    Args:</span>
+<a id="__codelineno-0-711" name="__codelineno-0-711"></a><span class="sd">        ax: A matplotlib `~matplotlib.axes.Axes`.</span>
+<a id="__codelineno-0-712" name="__codelineno-0-712"></a><span class="sd">        ellipses: A sequence of ``(m, 2)`` vertex arrays in the axes' own</span>
+<a id="__codelineno-0-713" name="__codelineno-0-713"></a><span class="sd">            coordinates (already projected by the consumer).</span>
+<a id="__codelineno-0-714" name="__codelineno-0-714"></a><span class="sd">        **style: Style overrides forwarded to the underlying collection</span>
+<a id="__codelineno-0-715" name="__codelineno-0-715"></a><span class="sd">            (``facecolor``, ``edgecolor``, ``linewidth``, ...).</span>
+<a id="__codelineno-0-716" name="__codelineno-0-716"></a>
+<a id="__codelineno-0-717" name="__codelineno-0-717"></a><span class="sd">    Returns:</span>
+<a id="__codelineno-0-718" name="__codelineno-0-718"></a><span class="sd">        matplotlib.collections.PolyCollection: The Tissot artist.</span>
+<a id="__codelineno-0-719" name="__codelineno-0-719"></a>
+<a id="__codelineno-0-720" name="__codelineno-0-720"></a><span class="sd">    Raises:</span>
+<a id="__codelineno-0-721" name="__codelineno-0-721"></a><span class="sd">        TypeError: If ``ax`` is not a matplotlib Axes.</span>
+<a id="__codelineno-0-722" name="__codelineno-0-722"></a><span class="sd">        ValueError: If an ``ellipses`` element cannot be coerced to a float</span>
+<a id="__codelineno-0-723" name="__codelineno-0-723"></a><span class="sd">            ``(m, 2)`` array (e.g. a ragged ring), propagated from `numpy.asarray`.</span>
+<a id="__codelineno-0-724" name="__codelineno-0-724"></a>
+<a id="__codelineno-0-725" name="__codelineno-0-725"></a><span class="sd">    Examples:</span>
+<a id="__codelineno-0-726" name="__codelineno-0-726"></a><span class="sd">        - Draw two supplied rings (already in axes coordinates) and keep them:</span>
+<a id="__codelineno-0-727" name="__codelineno-0-727"></a><span class="sd">            ```python</span>
+<a id="__codelineno-0-728" name="__codelineno-0-728"></a><span class="sd">            &gt;&gt;&gt; import matplotlib</span>
+<a id="__codelineno-0-729" name="__codelineno-0-729"></a><span class="sd">            &gt;&gt;&gt; matplotlib.use("Agg")</span>
+<a id="__codelineno-0-730" name="__codelineno-0-730"></a><span class="sd">            &gt;&gt;&gt; import matplotlib.pyplot as plt</span>
+<a id="__codelineno-0-731" name="__codelineno-0-731"></a><span class="sd">            &gt;&gt;&gt; import numpy as np</span>
+<a id="__codelineno-0-732" name="__codelineno-0-732"></a><span class="sd">            &gt;&gt;&gt; theta = np.linspace(0, 2 * np.pi, 16)</span>
+<a id="__codelineno-0-733" name="__codelineno-0-733"></a><span class="sd">            &gt;&gt;&gt; circle = np.column_stack([np.cos(theta), np.sin(theta)])</span>
+<a id="__codelineno-0-734" name="__codelineno-0-734"></a><span class="sd">            &gt;&gt;&gt; fig, ax = plt.subplots()</span>
+<a id="__codelineno-0-735" name="__codelineno-0-735"></a><span class="sd">            &gt;&gt;&gt; art = add_tissot(ax, [circle, circle + 3.0], edgecolor="crimson")</span>
+<a id="__codelineno-0-736" name="__codelineno-0-736"></a><span class="sd">            &gt;&gt;&gt; len(art.get_paths())</span>
+<a id="__codelineno-0-737" name="__codelineno-0-737"></a><span class="sd">            2</span>
+<a id="__codelineno-0-738" name="__codelineno-0-738"></a><span class="sd">            &gt;&gt;&gt; art in ax.collections</span>
+<a id="__codelineno-0-739" name="__codelineno-0-739"></a><span class="sd">            True</span>
+<a id="__codelineno-0-740" name="__codelineno-0-740"></a>
+<a id="__codelineno-0-741" name="__codelineno-0-741"></a><span class="sd">            ```</span>
+<a id="__codelineno-0-742" name="__codelineno-0-742"></a><span class="sd">        - Generate geodesic circles with `tissot_circles` and draw them on a</span>
+<a id="__codelineno-0-743" name="__codelineno-0-743"></a><span class="sd">          lon/lat axes:</span>
+<a id="__codelineno-0-744" name="__codelineno-0-744"></a><span class="sd">            ```python</span>
+<a id="__codelineno-0-745" name="__codelineno-0-745"></a><span class="sd">            &gt;&gt;&gt; import matplotlib</span>
+<a id="__codelineno-0-746" name="__codelineno-0-746"></a><span class="sd">            &gt;&gt;&gt; matplotlib.use("Agg")</span>
+<a id="__codelineno-0-747" name="__codelineno-0-747"></a><span class="sd">            &gt;&gt;&gt; import matplotlib.pyplot as plt</span>
+<a id="__codelineno-0-748" name="__codelineno-0-748"></a><span class="sd">            &gt;&gt;&gt; from cleopatra.basemap.solar import tissot_circles</span>
+<a id="__codelineno-0-749" name="__codelineno-0-749"></a><span class="sd">            &gt;&gt;&gt; circles = tissot_circles([-90.0, 0.0, 90.0], [0.0, 0.0, 0.0], 5e5)</span>
+<a id="__codelineno-0-750" name="__codelineno-0-750"></a><span class="sd">            &gt;&gt;&gt; fig, ax = plt.subplots()</span>
+<a id="__codelineno-0-751" name="__codelineno-0-751"></a><span class="sd">            &gt;&gt;&gt; art = add_tissot(ax, circles, edgecolor="navy")</span>
+<a id="__codelineno-0-752" name="__codelineno-0-752"></a><span class="sd">            &gt;&gt;&gt; len(art.get_paths())</span>
+<a id="__codelineno-0-753" name="__codelineno-0-753"></a><span class="sd">            3</span>
+<a id="__codelineno-0-754" name="__codelineno-0-754"></a>
+<a id="__codelineno-0-755" name="__codelineno-0-755"></a><span class="sd">            ```</span>
+<a id="__codelineno-0-756" name="__codelineno-0-756"></a><span class="sd">    """</span>
+<a id="__codelineno-0-757" name="__codelineno-0-757"></a>    <span class="n">_validate_axes</span><span class="p">(</span><span class="n">ax</span><span class="p">)</span>
+<a id="__codelineno-0-758" name="__codelineno-0-758"></a>    <span class="n">verts</span> <span class="o">=</span> <span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">ring</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span> <span class="k">for</span> <span class="n">ring</span> <span class="ow">in</span> <span class="n">ellipses</span><span class="p">]</span>
+<a id="__codelineno-0-759" name="__codelineno-0-759"></a>
+<a id="__codelineno-0-760" name="__codelineno-0-760"></a>    <span class="n">opts</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"facecolor"</span><span class="p">:</span> <span class="s2">"none"</span><span class="p">,</span> <span class="s2">"edgecolor"</span><span class="p">:</span> <span class="s2">"black"</span><span class="p">,</span> <span class="s2">"linewidth"</span><span class="p">:</span> <span class="mf">0.8</span><span class="p">}</span>
+<a id="__codelineno-0-761" name="__codelineno-0-761"></a>    <span class="k">if</span> <span class="s2">"color"</span> <span class="ow">in</span> <span class="n">style</span><span class="p">:</span>
+<a id="__codelineno-0-762" name="__codelineno-0-762"></a>        <span class="c1"># `color` sets both face and edge; drop the split defaults to avoid a clash.</span>
+<a id="__codelineno-0-763" name="__codelineno-0-763"></a>        <span class="n">opts</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="s2">"facecolor"</span><span class="p">)</span>
+<a id="__codelineno-0-764" name="__codelineno-0-764"></a>        <span class="n">opts</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="s2">"edgecolor"</span><span class="p">)</span>
+<a id="__codelineno-0-765" name="__codelineno-0-765"></a>    <span class="n">opts</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">style</span><span class="p">)</span>
+<a id="__codelineno-0-766" name="__codelineno-0-766"></a>
+<a id="__codelineno-0-767" name="__codelineno-0-767"></a>    <span class="n">xlim</span><span class="p">,</span> <span class="n">ylim</span> <span class="o">=</span> <span class="n">ax</span><span class="o">.</span><span class="n">get_xlim</span><span class="p">(),</span> <span class="n">ax</span><span class="o">.</span><span class="n">get_ylim</span><span class="p">()</span>
+<a id="__codelineno-0-768" name="__codelineno-0-768"></a>    <span class="n">artist</span> <span class="o">=</span> <span class="n">PolyCollection</span><span class="p">(</span><span class="n">verts</span><span class="p">,</span> <span class="o">**</span><span class="n">opts</span><span class="p">)</span>
+<a id="__codelineno-0-769" name="__codelineno-0-769"></a>    <span class="n">artist</span><span class="o">.</span><span class="n">set_transform</span><span class="p">(</span><span class="n">ax</span><span class="o">.</span><span class="n">transData</span><span class="p">)</span>
+<a id="__codelineno-0-770" name="__codelineno-0-770"></a>    <span class="n">ax</span><span class="o">.</span><span class="n">add_collection</span><span class="p">(</span><span class="n">artist</span><span class="p">)</span>
+<a id="__codelineno-0-771" name="__codelineno-0-771"></a>    <span class="n">ax</span><span class="o">.</span><span class="n">set_xlim</span><span class="p">(</span><span class="n">xlim</span><span class="p">)</span>
+<a id="__codelineno-0-772" name="__codelineno-0-772"></a>    <span class="n">ax</span><span class="o">.</span><span class="n">set_ylim</span><span class="p">(</span><span class="n">ylim</span><span class="p">)</span>
+<a id="__codelineno-0-773" name="__codelineno-0-773"></a>    <span class="k">return</span> <span class="n">artist</span>
 </code></pre></div></td></tr></table></div>
             </details>
     </div>
@@ -5496,11 +5497,13 @@ distinct vertices).</p>
 
     <div class="doc doc-contents ">
 
-        <p>Return geodesic circles of a fixed ground radius as lon/lat rings.</p>
+        <p>Return geodesic circles of a given ground radius as lon/lat rings.</p>
 <p>Generic spherical geometry: each circle is the locus of points a fixed
 great-circle distance (<code>radius_m</code> on a sphere of <code>MEAN_EARTH_RADIUS_M</code>)
 from its centre. No CRS is involved; the consumer projects these rings to
-show how a projection distorts them (that is the Tissot indicatrix).</p>
+show how a projection distorts them (that is the Tissot indicatrix, drawn
+with one radius), or to draw each point at its own real size on the ground
+(a sampling radius, a position's uncertainty), with one radius per centre.</p>
 
 
 <p><span class="doc-section-title">Parameters:</span></p>
@@ -5551,11 +5554,12 @@ show how a projection distorts them (that is the Tissot indicatrix).</p>
                 <code>radius_m</code>
             </td>
             <td>
-                  <code><span title="float">float</span></code>
+                  <code><span title="float">float</span> | <span title="collections.abc.Sequence">Sequence</span>[<span title="float">float</span>] | <span title="numpy.ndarray">ndarray</span></code>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Ground radius of each circle in metres.</p>
+                <p>Ground radius in metres: one number for every circle, or a
+1-D sequence with one radius per centre, in the same order.</p>
               </div>
             </td>
             <td>
@@ -5631,7 +5635,8 @@ show how a projection distorts them (that is the Tissot indicatrix).</p>
             <td>
               <div class="doc-md-description">
                 <p>If <code>lons</code> or <code>lats</code> is not 1-D or they differ in shape,
-if <code>radius_m</code> is not a positive sub-antipodal radius
+if <code>radius_m</code> is neither one number nor one per centre, if any
+radius is not positive and sub-antipodal
 (<code>0 &lt; radius_m &lt; pi * R</code>), or if <code>n &lt; 4</code>.</p>
               </div>
             </td>
@@ -5656,6 +5661,12 @@ if <code>radius_m</code> is not a positive sub-antipodal radius
     <div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="o">&gt;&gt;&gt;</span> <span class="n">rings</span> <span class="o">=</span> <span class="n">tissot_circles</span><span class="p">([</span><span class="mf">0.0</span><span class="p">],</span> <span class="p">[</span><span class="mf">0.0</span><span class="p">],</span> <span class="mf">5e5</span><span class="p">,</span> <span class="n">n</span><span class="o">=</span><span class="mi">4</span><span class="p">)</span>
 <a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="o">&gt;&gt;&gt;</span> <span class="nb">round</span><span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">rings</span><span class="p">[</span><span class="mi">0</span><span class="p">][:,</span> <span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">max</span><span class="p">()),</span> <span class="mi">1</span><span class="p">)</span>
 <a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="mf">4.5</span>
+</code></pre></div></li>
+<li>Give one radius per centre to draw each circle at its own size:
+    <div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="o">&gt;&gt;&gt;</span> <span class="kn">from</span><span class="w"> </span><span class="nn">cleopatra.basemap.solar</span><span class="w"> </span><span class="kn">import</span> <span class="n">tissot_circles</span>
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="o">&gt;&gt;&gt;</span> <span class="n">rings</span> <span class="o">=</span> <span class="n">tissot_circles</span><span class="p">([</span><span class="mf">0.0</span><span class="p">,</span> <span class="mf">20.0</span><span class="p">],</span> <span class="p">[</span><span class="mf">0.0</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">],</span> <span class="p">[</span><span class="mf">1e5</span><span class="p">,</span> <span class="mf">5e5</span><span class="p">])</span>
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="o">&gt;&gt;&gt;</span> <span class="p">[</span><span class="nb">round</span><span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">ring</span><span class="p">[:,</span> <span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">max</span><span class="p">()),</span> <span class="mi">4</span><span class="p">)</span> <span class="k">for</span> <span class="n">ring</span> <span class="ow">in</span> <span class="n">rings</span><span class="p">]</span>
+<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="p">[</span><span class="mf">0.8993</span><span class="p">,</span> <span class="mf">4.4966</span><span class="p">]</span>
 </code></pre></div></li>
 </ul>
 
@@ -5735,80 +5746,120 @@ if <code>radius_m</code> is not a positive sub-antipodal radius
 <span class="normal"><a href="#__codelineno-0-673">673</a></span>
 <span class="normal"><a href="#__codelineno-0-674">674</a></span>
 <span class="normal"><a href="#__codelineno-0-675">675</a></span>
-<span class="normal"><a href="#__codelineno-0-676">676</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="__codelineno-0-603" name="__codelineno-0-603"></a><span class="k">def</span><span class="w"> </span><span class="nf">tissot_circles</span><span class="p">(</span>
+<span class="normal"><a href="#__codelineno-0-676">676</a></span>
+<span class="normal"><a href="#__codelineno-0-677">677</a></span>
+<span class="normal"><a href="#__codelineno-0-678">678</a></span>
+<span class="normal"><a href="#__codelineno-0-679">679</a></span>
+<span class="normal"><a href="#__codelineno-0-680">680</a></span>
+<span class="normal"><a href="#__codelineno-0-681">681</a></span>
+<span class="normal"><a href="#__codelineno-0-682">682</a></span>
+<span class="normal"><a href="#__codelineno-0-683">683</a></span>
+<span class="normal"><a href="#__codelineno-0-684">684</a></span>
+<span class="normal"><a href="#__codelineno-0-685">685</a></span>
+<span class="normal"><a href="#__codelineno-0-686">686</a></span>
+<span class="normal"><a href="#__codelineno-0-687">687</a></span>
+<span class="normal"><a href="#__codelineno-0-688">688</a></span>
+<span class="normal"><a href="#__codelineno-0-689">689</a></span>
+<span class="normal"><a href="#__codelineno-0-690">690</a></span>
+<span class="normal"><a href="#__codelineno-0-691">691</a></span>
+<span class="normal"><a href="#__codelineno-0-692">692</a></span>
+<span class="normal"><a href="#__codelineno-0-693">693</a></span>
+<span class="normal"><a href="#__codelineno-0-694">694</a></span>
+<span class="normal"><a href="#__codelineno-0-695">695</a></span>
+<span class="normal"><a href="#__codelineno-0-696">696</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="__codelineno-0-603" name="__codelineno-0-603"></a><span class="k">def</span><span class="w"> </span><span class="nf">tissot_circles</span><span class="p">(</span>
 <a id="__codelineno-0-604" name="__codelineno-0-604"></a>    <span class="n">lons</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="nb">float</span><span class="p">]</span> <span class="o">|</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span>
 <a id="__codelineno-0-605" name="__codelineno-0-605"></a>    <span class="n">lats</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="nb">float</span><span class="p">]</span> <span class="o">|</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span>
-<a id="__codelineno-0-606" name="__codelineno-0-606"></a>    <span class="n">radius_m</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+<a id="__codelineno-0-606" name="__codelineno-0-606"></a>    <span class="n">radius_m</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="n">Sequence</span><span class="p">[</span><span class="nb">float</span><span class="p">]</span> <span class="o">|</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span>
 <a id="__codelineno-0-607" name="__codelineno-0-607"></a>    <span class="o">*</span><span class="p">,</span>
 <a id="__codelineno-0-608" name="__codelineno-0-608"></a>    <span class="n">n</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="n">DEFAULT_TISSOT_SAMPLES</span><span class="p">,</span>
 <a id="__codelineno-0-609" name="__codelineno-0-609"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]:</span>
-<a id="__codelineno-0-610" name="__codelineno-0-610"></a><span class="w">    </span><span class="sd">"""Return geodesic circles of a fixed ground radius as lon/lat rings.</span>
+<a id="__codelineno-0-610" name="__codelineno-0-610"></a><span class="w">    </span><span class="sd">"""Return geodesic circles of a given ground radius as lon/lat rings.</span>
 <a id="__codelineno-0-611" name="__codelineno-0-611"></a>
 <a id="__codelineno-0-612" name="__codelineno-0-612"></a><span class="sd">    Generic spherical geometry: each circle is the locus of points a fixed</span>
 <a id="__codelineno-0-613" name="__codelineno-0-613"></a><span class="sd">    great-circle distance (``radius_m`` on a sphere of `MEAN_EARTH_RADIUS_M`)</span>
 <a id="__codelineno-0-614" name="__codelineno-0-614"></a><span class="sd">    from its centre. No CRS is involved; the consumer projects these rings to</span>
-<a id="__codelineno-0-615" name="__codelineno-0-615"></a><span class="sd">    show how a projection distorts them (that is the Tissot indicatrix).</span>
-<a id="__codelineno-0-616" name="__codelineno-0-616"></a>
-<a id="__codelineno-0-617" name="__codelineno-0-617"></a><span class="sd">    Args:</span>
-<a id="__codelineno-0-618" name="__codelineno-0-618"></a><span class="sd">        lons: Circle-centre longitudes in degrees.</span>
-<a id="__codelineno-0-619" name="__codelineno-0-619"></a><span class="sd">        lats: Circle-centre latitudes in degrees. Same length as ``lons``.</span>
-<a id="__codelineno-0-620" name="__codelineno-0-620"></a><span class="sd">        radius_m: Ground radius of each circle in metres.</span>
-<a id="__codelineno-0-621" name="__codelineno-0-621"></a><span class="sd">        n: Number of vertices per circle.</span>
-<a id="__codelineno-0-622" name="__codelineno-0-622"></a>
-<a id="__codelineno-0-623" name="__codelineno-0-623"></a><span class="sd">    Returns:</span>
-<a id="__codelineno-0-624" name="__codelineno-0-624"></a><span class="sd">        list[numpy.ndarray]: One ``(n, 2)`` lon/lat ring per centre, in input</span>
-<a id="__codelineno-0-625" name="__codelineno-0-625"></a><span class="sd">        order. Each ring is closed (the last vertex duplicates the first).</span>
-<a id="__codelineno-0-626" name="__codelineno-0-626"></a>
-<a id="__codelineno-0-627" name="__codelineno-0-627"></a><span class="sd">    Raises:</span>
-<a id="__codelineno-0-628" name="__codelineno-0-628"></a><span class="sd">        ValueError: If ``lons`` or ``lats`` is not 1-D or they differ in shape,</span>
-<a id="__codelineno-0-629" name="__codelineno-0-629"></a><span class="sd">            if ``radius_m`` is not a positive sub-antipodal radius</span>
-<a id="__codelineno-0-630" name="__codelineno-0-630"></a><span class="sd">            (``0 &lt; radius_m &lt; pi * R``), or if ``n &lt; 4``.</span>
-<a id="__codelineno-0-631" name="__codelineno-0-631"></a>
-<a id="__codelineno-0-632" name="__codelineno-0-632"></a><span class="sd">    Examples:</span>
-<a id="__codelineno-0-633" name="__codelineno-0-633"></a><span class="sd">        - One ~500 km circle around the origin, sampled coarsely:</span>
-<a id="__codelineno-0-634" name="__codelineno-0-634"></a><span class="sd">            ```python</span>
-<a id="__codelineno-0-635" name="__codelineno-0-635"></a><span class="sd">            &gt;&gt;&gt; import numpy as np</span>
-<a id="__codelineno-0-636" name="__codelineno-0-636"></a><span class="sd">            &gt;&gt;&gt; rings = tissot_circles([0.0], [0.0], 5e5, n=8)</span>
-<a id="__codelineno-0-637" name="__codelineno-0-637"></a><span class="sd">            &gt;&gt;&gt; len(rings)</span>
-<a id="__codelineno-0-638" name="__codelineno-0-638"></a><span class="sd">            1</span>
-<a id="__codelineno-0-639" name="__codelineno-0-639"></a><span class="sd">            &gt;&gt;&gt; rings[0].shape</span>
-<a id="__codelineno-0-640" name="__codelineno-0-640"></a><span class="sd">            (8, 2)</span>
-<a id="__codelineno-0-641" name="__codelineno-0-641"></a><span class="sd">            &gt;&gt;&gt; bool(np.isfinite(rings[0]).all())</span>
-<a id="__codelineno-0-642" name="__codelineno-0-642"></a><span class="sd">            True</span>
-<a id="__codelineno-0-643" name="__codelineno-0-643"></a>
-<a id="__codelineno-0-644" name="__codelineno-0-644"></a><span class="sd">            ```</span>
-<a id="__codelineno-0-645" name="__codelineno-0-645"></a><span class="sd">        - The ground radius maps to a fixed angular radius (~4.5 deg at 500 km):</span>
-<a id="__codelineno-0-646" name="__codelineno-0-646"></a><span class="sd">            ```python</span>
-<a id="__codelineno-0-647" name="__codelineno-0-647"></a><span class="sd">            &gt;&gt;&gt; rings = tissot_circles([0.0], [0.0], 5e5, n=4)</span>
-<a id="__codelineno-0-648" name="__codelineno-0-648"></a><span class="sd">            &gt;&gt;&gt; round(float(rings[0][:, 1].max()), 1)</span>
-<a id="__codelineno-0-649" name="__codelineno-0-649"></a><span class="sd">            4.5</span>
-<a id="__codelineno-0-650" name="__codelineno-0-650"></a>
-<a id="__codelineno-0-651" name="__codelineno-0-651"></a><span class="sd">            ```</span>
-<a id="__codelineno-0-652" name="__codelineno-0-652"></a><span class="sd">    """</span>
-<a id="__codelineno-0-653" name="__codelineno-0-653"></a>    <span class="n">lon_arr</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">atleast_1d</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">lons</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">))</span>
-<a id="__codelineno-0-654" name="__codelineno-0-654"></a>    <span class="n">lat_arr</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">atleast_1d</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">lats</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">))</span>
-<a id="__codelineno-0-655" name="__codelineno-0-655"></a>    <span class="k">if</span> <span class="n">lon_arr</span><span class="o">.</span><span class="n">ndim</span> <span class="o">!=</span> <span class="mi">1</span> <span class="ow">or</span> <span class="n">lat_arr</span><span class="o">.</span><span class="n">ndim</span> <span class="o">!=</span> <span class="mi">1</span><span class="p">:</span>
-<a id="__codelineno-0-656" name="__codelineno-0-656"></a>        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
-<a id="__codelineno-0-657" name="__codelineno-0-657"></a>            <span class="sa">f</span><span class="s2">"lons and lats must be 1-D sequences of centres; got </span><span class="si">{</span><span class="n">lon_arr</span><span class="o">.</span><span class="n">ndim</span><span class="si">}</span><span class="s2">-D "</span>
-<a id="__codelineno-0-658" name="__codelineno-0-658"></a>            <span class="sa">f</span><span class="s2">"and </span><span class="si">{</span><span class="n">lat_arr</span><span class="o">.</span><span class="n">ndim</span><span class="si">}</span><span class="s2">-D."</span>
-<a id="__codelineno-0-659" name="__codelineno-0-659"></a>        <span class="p">)</span>
-<a id="__codelineno-0-660" name="__codelineno-0-660"></a>    <span class="k">if</span> <span class="n">lon_arr</span><span class="o">.</span><span class="n">shape</span> <span class="o">!=</span> <span class="n">lat_arr</span><span class="o">.</span><span class="n">shape</span><span class="p">:</span>
-<a id="__codelineno-0-661" name="__codelineno-0-661"></a>        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
-<a id="__codelineno-0-662" name="__codelineno-0-662"></a>            <span class="sa">f</span><span class="s2">"lons and lats must have the same shape; got </span><span class="si">{</span><span class="n">lon_arr</span><span class="o">.</span><span class="n">shape</span><span class="si">}</span><span class="s2"> and </span><span class="si">{</span><span class="n">lat_arr</span><span class="o">.</span><span class="n">shape</span><span class="si">}</span><span class="s2">."</span>
-<a id="__codelineno-0-663" name="__codelineno-0-663"></a>        <span class="p">)</span>
-<a id="__codelineno-0-664" name="__codelineno-0-664"></a>    <span class="k">if</span> <span class="ow">not</span> <span class="mf">0.0</span> <span class="o">&lt;</span> <span class="n">radius_m</span> <span class="o">&lt;</span> <span class="n">np</span><span class="o">.</span><span class="n">pi</span> <span class="o">*</span> <span class="n">MEAN_EARTH_RADIUS_M</span><span class="p">:</span>
-<a id="__codelineno-0-665" name="__codelineno-0-665"></a>        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
-<a id="__codelineno-0-666" name="__codelineno-0-666"></a>            <span class="s2">"radius_m must be a positive, sub-antipodal ground radius in metres "</span>
-<a id="__codelineno-0-667" name="__codelineno-0-667"></a>            <span class="sa">f</span><span class="s2">"(0, </span><span class="si">{</span><span class="n">np</span><span class="o">.</span><span class="n">pi</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">MEAN_EARTH_RADIUS_M</span><span class="si">:</span><span class="s2">.0f</span><span class="si">}</span><span class="s2">); got </span><span class="si">{</span><span class="n">radius_m</span><span class="si">}</span><span class="s2">."</span>
-<a id="__codelineno-0-668" name="__codelineno-0-668"></a>        <span class="p">)</span>
-<a id="__codelineno-0-669" name="__codelineno-0-669"></a>    <span class="k">if</span> <span class="n">n</span> <span class="o">&lt;</span> <span class="mi">4</span><span class="p">:</span>
-<a id="__codelineno-0-670" name="__codelineno-0-670"></a>        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"n must be at least 4 to form a ring; got </span><span class="si">{</span><span class="n">n</span><span class="si">}</span><span class="s2">."</span><span class="p">)</span>
-<a id="__codelineno-0-671" name="__codelineno-0-671"></a>
-<a id="__codelineno-0-672" name="__codelineno-0-672"></a>    <span class="n">radius_rad</span> <span class="o">=</span> <span class="n">radius_m</span> <span class="o">/</span> <span class="n">MEAN_EARTH_RADIUS_M</span>
-<a id="__codelineno-0-673" name="__codelineno-0-673"></a>    <span class="k">return</span> <span class="p">[</span>
-<a id="__codelineno-0-674" name="__codelineno-0-674"></a>        <span class="n">_small_circle</span><span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">lon</span><span class="p">),</span> <span class="nb">float</span><span class="p">(</span><span class="n">lat</span><span class="p">),</span> <span class="n">radius_rad</span><span class="p">,</span> <span class="n">n</span><span class="p">)</span>
-<a id="__codelineno-0-675" name="__codelineno-0-675"></a>        <span class="k">for</span> <span class="n">lon</span><span class="p">,</span> <span class="n">lat</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">lon_arr</span><span class="p">,</span> <span class="n">lat_arr</span><span class="p">,</span> <span class="n">strict</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-<a id="__codelineno-0-676" name="__codelineno-0-676"></a>    <span class="p">]</span>
+<a id="__codelineno-0-615" name="__codelineno-0-615"></a><span class="sd">    show how a projection distorts them (that is the Tissot indicatrix, drawn</span>
+<a id="__codelineno-0-616" name="__codelineno-0-616"></a><span class="sd">    with one radius), or to draw each point at its own real size on the ground</span>
+<a id="__codelineno-0-617" name="__codelineno-0-617"></a><span class="sd">    (a sampling radius, a position's uncertainty), with one radius per centre.</span>
+<a id="__codelineno-0-618" name="__codelineno-0-618"></a>
+<a id="__codelineno-0-619" name="__codelineno-0-619"></a><span class="sd">    Args:</span>
+<a id="__codelineno-0-620" name="__codelineno-0-620"></a><span class="sd">        lons: Circle-centre longitudes in degrees.</span>
+<a id="__codelineno-0-621" name="__codelineno-0-621"></a><span class="sd">        lats: Circle-centre latitudes in degrees. Same length as ``lons``.</span>
+<a id="__codelineno-0-622" name="__codelineno-0-622"></a><span class="sd">        radius_m: Ground radius in metres: one number for every circle, or a</span>
+<a id="__codelineno-0-623" name="__codelineno-0-623"></a><span class="sd">            1-D sequence with one radius per centre, in the same order.</span>
+<a id="__codelineno-0-624" name="__codelineno-0-624"></a><span class="sd">        n: Number of vertices per circle.</span>
+<a id="__codelineno-0-625" name="__codelineno-0-625"></a>
+<a id="__codelineno-0-626" name="__codelineno-0-626"></a><span class="sd">    Returns:</span>
+<a id="__codelineno-0-627" name="__codelineno-0-627"></a><span class="sd">        list[numpy.ndarray]: One ``(n, 2)`` lon/lat ring per centre, in input</span>
+<a id="__codelineno-0-628" name="__codelineno-0-628"></a><span class="sd">        order. Each ring is closed (the last vertex duplicates the first).</span>
+<a id="__codelineno-0-629" name="__codelineno-0-629"></a>
+<a id="__codelineno-0-630" name="__codelineno-0-630"></a><span class="sd">    Raises:</span>
+<a id="__codelineno-0-631" name="__codelineno-0-631"></a><span class="sd">        ValueError: If ``lons`` or ``lats`` is not 1-D or they differ in shape,</span>
+<a id="__codelineno-0-632" name="__codelineno-0-632"></a><span class="sd">            if ``radius_m`` is neither one number nor one per centre, if any</span>
+<a id="__codelineno-0-633" name="__codelineno-0-633"></a><span class="sd">            radius is not positive and sub-antipodal</span>
+<a id="__codelineno-0-634" name="__codelineno-0-634"></a><span class="sd">            (``0 &lt; radius_m &lt; pi * R``), or if ``n &lt; 4``.</span>
+<a id="__codelineno-0-635" name="__codelineno-0-635"></a>
+<a id="__codelineno-0-636" name="__codelineno-0-636"></a><span class="sd">    Examples:</span>
+<a id="__codelineno-0-637" name="__codelineno-0-637"></a><span class="sd">        - One ~500 km circle around the origin, sampled coarsely:</span>
+<a id="__codelineno-0-638" name="__codelineno-0-638"></a><span class="sd">            ```python</span>
+<a id="__codelineno-0-639" name="__codelineno-0-639"></a><span class="sd">            &gt;&gt;&gt; import numpy as np</span>
+<a id="__codelineno-0-640" name="__codelineno-0-640"></a><span class="sd">            &gt;&gt;&gt; rings = tissot_circles([0.0], [0.0], 5e5, n=8)</span>
+<a id="__codelineno-0-641" name="__codelineno-0-641"></a><span class="sd">            &gt;&gt;&gt; len(rings)</span>
+<a id="__codelineno-0-642" name="__codelineno-0-642"></a><span class="sd">            1</span>
+<a id="__codelineno-0-643" name="__codelineno-0-643"></a><span class="sd">            &gt;&gt;&gt; rings[0].shape</span>
+<a id="__codelineno-0-644" name="__codelineno-0-644"></a><span class="sd">            (8, 2)</span>
+<a id="__codelineno-0-645" name="__codelineno-0-645"></a><span class="sd">            &gt;&gt;&gt; bool(np.isfinite(rings[0]).all())</span>
+<a id="__codelineno-0-646" name="__codelineno-0-646"></a><span class="sd">            True</span>
+<a id="__codelineno-0-647" name="__codelineno-0-647"></a>
+<a id="__codelineno-0-648" name="__codelineno-0-648"></a><span class="sd">            ```</span>
+<a id="__codelineno-0-649" name="__codelineno-0-649"></a><span class="sd">        - The ground radius maps to a fixed angular radius (~4.5 deg at 500 km):</span>
+<a id="__codelineno-0-650" name="__codelineno-0-650"></a><span class="sd">            ```python</span>
+<a id="__codelineno-0-651" name="__codelineno-0-651"></a><span class="sd">            &gt;&gt;&gt; rings = tissot_circles([0.0], [0.0], 5e5, n=4)</span>
+<a id="__codelineno-0-652" name="__codelineno-0-652"></a><span class="sd">            &gt;&gt;&gt; round(float(rings[0][:, 1].max()), 1)</span>
+<a id="__codelineno-0-653" name="__codelineno-0-653"></a><span class="sd">            4.5</span>
+<a id="__codelineno-0-654" name="__codelineno-0-654"></a>
+<a id="__codelineno-0-655" name="__codelineno-0-655"></a><span class="sd">            ```</span>
+<a id="__codelineno-0-656" name="__codelineno-0-656"></a><span class="sd">        - Give one radius per centre to draw each circle at its own size:</span>
+<a id="__codelineno-0-657" name="__codelineno-0-657"></a><span class="sd">            ```python</span>
+<a id="__codelineno-0-658" name="__codelineno-0-658"></a><span class="sd">            &gt;&gt;&gt; from cleopatra.basemap.solar import tissot_circles</span>
+<a id="__codelineno-0-659" name="__codelineno-0-659"></a><span class="sd">            &gt;&gt;&gt; rings = tissot_circles([0.0, 20.0], [0.0, 0.0], [1e5, 5e5])</span>
+<a id="__codelineno-0-660" name="__codelineno-0-660"></a><span class="sd">            &gt;&gt;&gt; [round(float(ring[:, 1].max()), 4) for ring in rings]</span>
+<a id="__codelineno-0-661" name="__codelineno-0-661"></a><span class="sd">            [0.8993, 4.4966]</span>
+<a id="__codelineno-0-662" name="__codelineno-0-662"></a>
+<a id="__codelineno-0-663" name="__codelineno-0-663"></a><span class="sd">            ```</span>
+<a id="__codelineno-0-664" name="__codelineno-0-664"></a><span class="sd">    """</span>
+<a id="__codelineno-0-665" name="__codelineno-0-665"></a>    <span class="n">lon_arr</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">atleast_1d</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">lons</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">))</span>
+<a id="__codelineno-0-666" name="__codelineno-0-666"></a>    <span class="n">lat_arr</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">atleast_1d</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">lats</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">))</span>
+<a id="__codelineno-0-667" name="__codelineno-0-667"></a>    <span class="k">if</span> <span class="n">lon_arr</span><span class="o">.</span><span class="n">ndim</span> <span class="o">!=</span> <span class="mi">1</span> <span class="ow">or</span> <span class="n">lat_arr</span><span class="o">.</span><span class="n">ndim</span> <span class="o">!=</span> <span class="mi">1</span><span class="p">:</span>
+<a id="__codelineno-0-668" name="__codelineno-0-668"></a>        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+<a id="__codelineno-0-669" name="__codelineno-0-669"></a>            <span class="sa">f</span><span class="s2">"lons and lats must be 1-D sequences of centres; got </span><span class="si">{</span><span class="n">lon_arr</span><span class="o">.</span><span class="n">ndim</span><span class="si">}</span><span class="s2">-D "</span>
+<a id="__codelineno-0-670" name="__codelineno-0-670"></a>            <span class="sa">f</span><span class="s2">"and </span><span class="si">{</span><span class="n">lat_arr</span><span class="o">.</span><span class="n">ndim</span><span class="si">}</span><span class="s2">-D."</span>
+<a id="__codelineno-0-671" name="__codelineno-0-671"></a>        <span class="p">)</span>
+<a id="__codelineno-0-672" name="__codelineno-0-672"></a>    <span class="k">if</span> <span class="n">lon_arr</span><span class="o">.</span><span class="n">shape</span> <span class="o">!=</span> <span class="n">lat_arr</span><span class="o">.</span><span class="n">shape</span><span class="p">:</span>
+<a id="__codelineno-0-673" name="__codelineno-0-673"></a>        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+<a id="__codelineno-0-674" name="__codelineno-0-674"></a>            <span class="sa">f</span><span class="s2">"lons and lats must have the same shape; got </span><span class="si">{</span><span class="n">lon_arr</span><span class="o">.</span><span class="n">shape</span><span class="si">}</span><span class="s2"> and </span><span class="si">{</span><span class="n">lat_arr</span><span class="o">.</span><span class="n">shape</span><span class="si">}</span><span class="s2">."</span>
+<a id="__codelineno-0-675" name="__codelineno-0-675"></a>        <span class="p">)</span>
+<a id="__codelineno-0-676" name="__codelineno-0-676"></a>    <span class="n">radii</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">radius_m</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
+<a id="__codelineno-0-677" name="__codelineno-0-677"></a>    <span class="k">if</span> <span class="n">radii</span><span class="o">.</span><span class="n">ndim</span> <span class="o">!=</span> <span class="mi">0</span> <span class="ow">and</span> <span class="n">radii</span><span class="o">.</span><span class="n">shape</span> <span class="o">!=</span> <span class="n">lon_arr</span><span class="o">.</span><span class="n">shape</span><span class="p">:</span>
+<a id="__codelineno-0-678" name="__codelineno-0-678"></a>        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+<a id="__codelineno-0-679" name="__codelineno-0-679"></a>            <span class="s2">"radius_m must be one number or one per centre; got shape "</span>
+<a id="__codelineno-0-680" name="__codelineno-0-680"></a>            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">radii</span><span class="o">.</span><span class="n">shape</span><span class="si">}</span><span class="s2"> for </span><span class="si">{</span><span class="n">lon_arr</span><span class="o">.</span><span class="n">size</span><span class="si">}</span><span class="s2"> centres."</span>
+<a id="__codelineno-0-681" name="__codelineno-0-681"></a>        <span class="p">)</span>
+<a id="__codelineno-0-682" name="__codelineno-0-682"></a>    <span class="c1"># Negated so that NaN, which fails every comparison, counts as invalid.</span>
+<a id="__codelineno-0-683" name="__codelineno-0-683"></a>    <span class="n">invalid</span> <span class="o">=</span> <span class="o">~</span><span class="p">((</span><span class="n">radii</span> <span class="o">&gt;</span> <span class="mf">0.0</span><span class="p">)</span> <span class="o">&amp;</span> <span class="p">(</span><span class="n">radii</span> <span class="o">&lt;</span> <span class="n">np</span><span class="o">.</span><span class="n">pi</span> <span class="o">*</span> <span class="n">MEAN_EARTH_RADIUS_M</span><span class="p">))</span>
+<a id="__codelineno-0-684" name="__codelineno-0-684"></a>    <span class="k">if</span> <span class="n">invalid</span><span class="o">.</span><span class="n">any</span><span class="p">():</span>
+<a id="__codelineno-0-685" name="__codelineno-0-685"></a>        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+<a id="__codelineno-0-686" name="__codelineno-0-686"></a>            <span class="s2">"radius_m must be a positive, sub-antipodal ground radius in metres "</span>
+<a id="__codelineno-0-687" name="__codelineno-0-687"></a>            <span class="sa">f</span><span class="s2">"(0, </span><span class="si">{</span><span class="n">np</span><span class="o">.</span><span class="n">pi</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">MEAN_EARTH_RADIUS_M</span><span class="si">:</span><span class="s2">.0f</span><span class="si">}</span><span class="s2">); got </span><span class="si">{</span><span class="n">radii</span><span class="p">[</span><span class="n">invalid</span><span class="p">][</span><span class="mi">0</span><span class="p">]</span><span class="si">}</span><span class="s2">."</span>
+<a id="__codelineno-0-688" name="__codelineno-0-688"></a>        <span class="p">)</span>
+<a id="__codelineno-0-689" name="__codelineno-0-689"></a>    <span class="k">if</span> <span class="n">n</span> <span class="o">&lt;</span> <span class="mi">4</span><span class="p">:</span>
+<a id="__codelineno-0-690" name="__codelineno-0-690"></a>        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"n must be at least 4 to form a ring; got </span><span class="si">{</span><span class="n">n</span><span class="si">}</span><span class="s2">."</span><span class="p">)</span>
+<a id="__codelineno-0-691" name="__codelineno-0-691"></a>
+<a id="__codelineno-0-692" name="__codelineno-0-692"></a>    <span class="n">radii</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">broadcast_to</span><span class="p">(</span><span class="n">radii</span><span class="p">,</span> <span class="n">lon_arr</span><span class="o">.</span><span class="n">shape</span><span class="p">)</span>
+<a id="__codelineno-0-693" name="__codelineno-0-693"></a>    <span class="k">return</span> <span class="p">[</span>
+<a id="__codelineno-0-694" name="__codelineno-0-694"></a>        <span class="n">_small_circle</span><span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">lon</span><span class="p">),</span> <span class="nb">float</span><span class="p">(</span><span class="n">lat</span><span class="p">),</span> <span class="nb">float</span><span class="p">(</span><span class="n">radius</span><span class="p">)</span> <span class="o">/</span> <span class="n">MEAN_EARTH_RADIUS_M</span><span class="p">,</span> <span class="n">n</span><span class="p">)</span>
+<a id="__codelineno-0-695" name="__codelineno-0-695"></a>        <span class="k">for</span> <span class="n">lon</span><span class="p">,</span> <span class="n">lat</span><span class="p">,</span> <span class="n">radius</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">lon_arr</span><span class="p">,</span> <span class="n">lat_arr</span><span class="p">,</span> <span class="n">radii</span><span class="p">,</span> <span class="n">strict</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<a id="__codelineno-0-696" name="__codelineno-0-696"></a>    <span class="p">]</span>
 </code></pre></div></td></tr></table></div>
             </details>
     </div>

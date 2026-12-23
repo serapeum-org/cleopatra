@@ -3504,8 +3504,9 @@ span.linenos.special { color: #000000; background-color: #ffffc0; padding-left: 
 plot — the <code>cartopy</code> <code>ax.coastlines()</code> / <code>GeoAxes.stock_img()</code> niche, and the vector/raster
 sibling of <code>cleopatra.basemap.tiles</code>.</p>
 <ul>
-<li><strong><code>add_features</code></strong> — a Natural Earth vector layer: <code>coastline</code>, <code>borders</code>, <code>land</code>, <code>ocean</code>,
-<code>rivers</code>, <code>lakes</code> (across <code>110m</code> / <code>50m</code> / <code>10m</code>).</li>
+<li><strong><code>add_features</code></strong> — a Natural Earth vector layer: <code>coastline</code>, <code>borders</code>, <code>states</code>, <code>land</code>,
+<code>ocean</code>, <code>rivers</code>, <code>lakes</code>, <code>urban_areas</code>, <code>populated_places</code> (across <code>110m</code> / <code>50m</code> / <code>10m</code>;
+<code>urban_areas</code> starts at <code>50m</code>).</li>
 <li><strong><code>add_relief</code></strong> — a global hypsometric relief backdrop (<code>low</code> / <code>medium</code>).</li>
 <li><strong><code>natural_earth</code></strong> / <strong><code>relief</code></strong> — raw-data accessors (no drawing).</li>
 </ul>
@@ -3588,7 +3589,7 @@ print("relief resolutions:", available_relief_resolutions())</div>
 <div class="jp-OutputArea-child">
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>layers:             ['coastline', 'land', 'ocean', 'rivers', 'lakes', 'borders']
+<pre>layers:             ['coastline', 'land', 'ocean', 'rivers', 'lakes', 'borders', 'states', 'urban_areas', 'populated_places']
 vector resolutions: ['110m', '50m', '10m']
 relief resolutions: ['low', 'medium']
 </pre>
@@ -3766,7 +3767,7 @@ plt.show()</div>
 </div>
 <div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
 </div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
-<h2 id="vector-line-layers-coastline-borders">Vector line layers — coastline &amp; borders<a class="anchor-link" href="#vector-line-layers-coastline-borders">¶</a></h2><p>Line layers (<code>coastline</code>, <code>rivers</code>, <code>borders</code>) render as a <code>LineCollection</code>. Style them with
+<h2 id="vector-line-layers-coastline-borders">Vector line layers — coastline &amp; borders<a class="anchor-link" href="#vector-line-layers-coastline-borders">¶</a></h2><p>Line layers (<code>coastline</code>, <code>rivers</code>, <code>borders</code>, <code>states</code>) render as a <code>LineCollection</code>. Style them with
 <code>colors</code> / <code>linewidths</code>.</p>
 </div>
 </div>
@@ -3838,7 +3839,7 @@ plt.show()</div>
 </div>
 <div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
 </div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
-<h2 id="filled-polygon-layers-holes-handled">Filled polygon layers (holes handled)<a class="anchor-link" href="#filled-polygon-layers-holes-handled">¶</a></h2><p>Polygon layers (<code>land</code>, <code>ocean</code>, <code>lakes</code>) render as a filled <code>PathCollection</code>. Interior rings
+<h2 id="filled-polygon-layers-holes-handled">Filled polygon layers (holes handled)<a class="anchor-link" href="#filled-polygon-layers-holes-handled">¶</a></h2><p>Polygon layers (<code>land</code>, <code>ocean</code>, <code>lakes</code>, <code>urban_areas</code>) render as a filled <code>PathCollection</code>. Interior rings
 are cut out correctly, so <code>ocean</code> shows the continents as holes rather than flooding the map.
 Style with <code>facecolors</code> / <code>edgecolors</code> / <code>linewidths</code>.</p>
 </div>
