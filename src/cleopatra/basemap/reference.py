@@ -848,7 +848,8 @@ def natural_earth_points(
             coordinates, and one length-`N` array per attribute. For
             `populated_places` these are `name`, `adm0name` (country),
             `featurecla` (e.g. `"Admin-0 capital"`), `scalerank` (0 is the
-            most prominent) and `pop_max` (population).
+            most prominent) and `pop_max` (population; `-99` for a few
+            places at `"10m"` that have no figure).
 
     Raises:
         ValueError: If `layer` is unknown or is not a point layer, or if
@@ -1087,10 +1088,12 @@ def add_features(
     Args:
         ax: A matplotlib `Axes` with data already plotted.
         layer: One of `available_layers()`.
-        resolution: One of `available_resolutions()`.
+        resolution: One of `available_resolutions()`. `urban_areas` needs
+            `"50m"` or `"10m"`.
         crs: CRS of the data on `ax`. `None` or `4326`/`"EPSG:4326"`
             draws the lon/lat coordinates directly; any other value
-            reprojects from EPSG:4326 first.
+            reprojects from EPSG:4326 first. Places with no position in that
+            CRS (the far side of a globe) are left out.
         zorder: Matplotlib draw order for the layer.
         **style: Overrides merged over the per-kind defaults and
             forwarded to the underlying collection. Use polygon keys for
@@ -1124,6 +1127,19 @@ def add_features(
             >>> ax.set_xlim(-20, 40); ax.set_ylim(0, 60)  # doctest: +SKIP
             >>> ax = add_features(ax, "coastline", "50m", colors="navy")  # doctest: +SKIP
             >>> ax = add_features(ax, "borders", "50m")  # doctest: +SKIP
+
+            ```
+        - Mark the cities, styled with `Axes.scatter` keywords:
+            ```python
+            >>> import matplotlib
+            >>> matplotlib.use("Agg")
+            >>> import matplotlib.pyplot as plt
+            >>> from cleopatra.basemap.reference import add_features
+            >>> fig, ax = plt.subplots()
+            >>> ax.set_xlim(-20, 40); ax.set_ylim(0, 60)  # doctest: +SKIP
+            >>> ax = add_features(ax, "populated_places", s=4, color="red")  # doctest: +SKIP
+            >>> len(ax.collections[0].get_offsets())  # doctest: +SKIP
+            243
 
             ```
         - Unknown layers are rejected before any download:

@@ -655,6 +655,7 @@ def tissot_circles(
             ```
         - Give one radius per centre to draw each circle at its own size:
             ```python
+            >>> from cleopatra.basemap.solar import tissot_circles
             >>> rings = tissot_circles([0.0, 20.0], [0.0, 0.0], [1e5, 5e5])
             >>> [round(float(ring[:, 1].max()), 4) for ring in rings]
             [0.8993, 4.4966]
