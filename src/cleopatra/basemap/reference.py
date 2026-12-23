@@ -513,7 +513,7 @@ _FEATURE_BASE_URL = _RELIEF_BASE_URL
 _FEATURE_STYLE = {
     "line": {"colors": "0.2", "linewidths": 0.6},
     "polygon": {"facecolors": "0.85", "edgecolors": "0.4", "linewidths": 0.4},
-    "point": {"s": 9, "color": "0.2", "linewidths": 0},
+    "point": {"s": 9, "color": "0.2", "linewidths": 0.5},
 }
 
 

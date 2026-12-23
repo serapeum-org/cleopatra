@@ -559,6 +559,18 @@ def test_add_features_places_style_overrides_default(places: Path, key: str):
     plt.close(fig)
 
 
+@pytest.mark.parametrize("marker", ["o", "+", "x"])
+def test_add_features_places_are_visible_with_any_marker(places: Path, marker: str):
+    """Line-only markers such as `+` have no face, so they need a line width."""
+    fig, ax = plt.subplots()
+    ax.set(xlim=(-180, 180), ylim=(-90, 90))
+    ax.axis("off")
+    add_features(ax, "populated_places", "50m", marker=marker, s=100)
+    fig.canvas.draw()
+    assert (np.asarray(fig.canvas.buffer_rgba())[..., 0] < 200).any(), "drew nothing"
+    plt.close(fig)
+
+
 def test_add_features_reproject_places_drops_nonfinite(cache: Path):
     """A place on the far side of an orthographic globe is left out."""
     pytest.importorskip("pyproj", reason="pyproj not installed (tiles extra)")
