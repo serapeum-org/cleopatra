@@ -76,8 +76,8 @@ and `labels=PanelLabels(...)` to title `facet` panels by coordinate.
 - **`plot(classify=Classify(scheme=..., k=...))`** — colour the raster by discrete data classes
   (a choropleth for grids) with a stepped colorbar, using the same `Classify` object the
   scatter / vector / flow / polygon glyphs take. Named schemes (`"quantiles"`,
-  `"equal_interval"`, `"percentiles"`, `"std_mean"`, `"natural_breaks"` / `"fisher_jenks"`) or
-  explicit edges (`Classify(scheme=[0, 10, 50, 100, 500])`), numpy only. `facet` / `animate`
+  `"equal_interval"`, `"natural_breaks"`, `"boxplot"`, `"headtail_breaks"`, ... — see
+  [`classify`](styles-glyph.md#classification-classify) for the full table) or explicit edges (`Classify(scheme=[0, 10, 50, 100, 500])`), numpy only. `facet` / `animate`
   take the same `classify=` and resolve the classes once over the whole stack so every panel /
   frame shares them. `scheme="categorical"` is rejected for a raster.
 - **`ArrayGlyph(..., coords=(x, y))`** — plot curvilinear / non-uniform grids (1-D cell

@@ -1771,24 +1771,54 @@ def apply_blank_canvas(ax: Axes, facecolor: str = "black") -> Axes:
 
 
 #: Count/width/spread classification schemes (simple closed-form breaks).
-NUMPY_SCHEMES = ("quantiles", "equal_interval", "percentiles", "std_mean")
+NUMPY_SCHEMES = (
+    "quantiles",
+    "equal_interval",
+    "percentiles",
+    "std_mean",
+    "boxplot",
+    "headtail_breaks",
+    "maximum_breaks",
+    "pretty_breaks",
+)
 
-#: Jenks-family schemes computed by the native Fisher-Jenks optimisation
-#: (`_fisher_jenks_edges`). `"natural_breaks"` is an alias of `"fisher_jenks"`:
-#: both minimise the within-class sum of squared deviations. No dependency
-#: beyond numpy — the whole package stays numpy + matplotlib only.
-JENKS_SCHEMES = ("fisher_jenks", "natural_breaks")
+#: Schemes that search for the partition with the least within-class spread.
+#: `"fisher_jenks"` (alias `"natural_breaks"`) is the exact optimum
+#: (`_fisher_jenks_edges`); `"jenks_caspall"`, `"jenks_caspall_forced"` and
+#: `"maxp"` are the iterative heuristics. No dependency beyond numpy — the
+#: whole package stays numpy + matplotlib only.
+JENKS_SCHEMES = (
+    "fisher_jenks",
+    "natural_breaks",
+    "jenks_caspall",
+    "jenks_caspall_forced",
+    "maxp",
+)
+
+#: Schemes whose class count follows from the data, so `k` is ignored.
+_K_FREE_SCHEMES = ("std_mean", "boxplot", "headtail_breaks")
 
 #: Standard-deviation multiples used by the `"std_mean"` scheme (mean ± nσ);
 #: `k` is ignored for this scheme.
 _STD_MEAN_MULTIPLES = (-2.0, -1.0, 0.0, 1.0, 2.0)
 
-#: Point-count above which the Fisher-Jenks optimisation classifies a
-#: representative quantile sample instead of the full data. The exact DP is
-#: O(k·n²); beyond this size it would block for seconds, so a sample of this
-#: many points is used (and a warning is emitted). The class breaks it yields
-#: still apply to the full data.
+#: Whisker length of the `"boxplot"` scheme, in interquartile ranges.
+_BOXPLOT_HINGE = 1.5
+
+#: Point-count above which the `"fisher_jenks"`, `"jenks_caspall_forced"` and
+#: `"maxp"` schemes classify a representative quantile sample instead of the
+#: full data. The exact Fisher-Jenks DP is O(k·n²) and the other two move one
+#: observation at a time; beyond this size they would block for seconds, so a
+#: sample of this many points is used (and a warning is emitted). The class
+#: breaks it yields still apply to the full data.
 MAX_JENKS_N = 5_000
+
+#: Upper bound on the `"jenks_caspall"` reassignment passes. It settles in a
+#: handful; the bound only guards against ties that would alternate forever.
+_MAX_CASPALL_PASSES = 1_000
+
+#: Random growth orders the `"maxp"` scheme compares before refining the best.
+_MAXP_STARTS = 100
 
 
 def classify(
@@ -1817,11 +1847,31 @@ def classify(
     * `"std_mean"` — fixed breaks at `mean + nσ` for `n` in
       `(-2, -1, 0, 1, 2)`, clipped to the data range. `k` is **ignored**
       for this scheme (the number of classes follows from the multiples).
+    * `"boxplot"` — the quartiles plus the `Q1 - 1.5·IQR` / `Q3 + 1.5·IQR`
+      fences, so outliers get their own end classes. A fence outside the data
+      range is dropped: six classes with outliers on both sides, four with
+      none. `k` is **ignored**.
+    * `"headtail_breaks"` — for heavy-tailed data: split at the mean, then
+      keep splitting the part above it. `k` is **ignored**.
+    * `"maximum_breaks"` — break in the middle of the `k - 1` widest gaps
+      between sorted values. Equally wide gaps are taken from the top down.
+    * `"pretty_breaks"` — equal-width edges on round numbers (1, 2 or 5 times
+      a power of ten) that enclose the data. `k` is a target: rounding the
+      step takes precedence over the class count.
 
-    The Jenks-family schemes `"fisher_jenks"` and `"natural_breaks"` are
-    computed by the native Fisher-Jenks optimisation — the exact dynamic
-    program that minimises the within-class sum of squared deviations. Both
-    names are aliases for the same algorithm. No dependency beyond numpy.
+    The Jenks-family schemes look for the `k` classes with the least
+    within-class spread, again with no dependency beyond numpy:
+
+    * `"fisher_jenks"` / `"natural_breaks"` — two names for the native
+      Fisher-Jenks optimisation, the exact dynamic program that minimises the
+      within-class sum of squared deviations. Prefer it to the heuristics
+      below unless you need to match a map made with one of them.
+    * `"jenks_caspall"` — start from quantiles and move every value to the
+      class with the nearest median until nothing moves.
+    * `"jenks_caspall_forced"` — start from quantiles and move single values
+      across class bounds while that lowers the sum of squared deviations.
+    * `"maxp"` — grow classes from quantile seeds in several (fixed-seed)
+      random orders, keep the best, then refine it as the forced variant does.
 
     A non-string `scheme` is treated as an explicit, already-chosen
     sequence of bin edges (sorted ascending); `k` is ignored.
@@ -1832,8 +1882,8 @@ def classify(
         scheme: A scheme name (see above, case-insensitive) **or** an
             explicit sequence of bin edges to use verbatim.
         k: The number of classes for the count/width schemes. Must be
-            `>= 1`. Default is 5. Ignored for `"std_mean"` and for an
-            explicit edge sequence.
+            `>= 1`. Default is 5. Ignored for `"std_mean"`, `"boxplot"`,
+            `"headtail_breaks"` and for an explicit edge sequence.
 
     Returns:
         tuple[np.ndarray, matplotlib.colors.BoundaryNorm]: The sorted,
@@ -1846,7 +1896,8 @@ def classify(
 
     Raises:
         ValueError: For a **named** scheme, if `values` has no finite entries
-            or `k < 1` (an explicit edge sequence needs neither, so it accepts
+            or `k < 1` where `k` is used (an explicit edge sequence needs
+            neither, so it accepts
             empty / all-non-finite `values`); if fewer than two distinct edges
             result (the data or the edges have no spread); or if `scheme` is an
             unrecognised name.
@@ -1870,6 +1921,23 @@ def classify(
             >>> edges, _ = classify(np.arange(100.0), "quantiles", k=4)
             >>> [float(e) for e in edges]
             [0.0, 24.75, 49.5, 74.25, 99.0]
+
+            ```
+        - Box-plot classes isolate the outliers at both ends:
+            ```python
+            >>> from cleopatra.styling.styles import classify
+            >>> values = [-100, 1, 2, 3, 4, 5, 6, 7, 8, 9, 200]
+            >>> edges, _ = classify(values, "boxplot")
+            >>> [float(e) for e in edges]
+            [-100.0, -5.0, 2.5, 5.0, 7.5, 15.0, 200.0]
+
+            ```
+        - Pretty breaks round the edges outwards to readable numbers:
+            ```python
+            >>> from cleopatra.styling.styles import classify
+            >>> edges, _ = classify([3.0, 41.0, 97.0], "pretty_breaks", k=5)
+            >>> [float(e) for e in edges]
+            [0.0, 20.0, 40.0, 60.0, 80.0, 100.0]
 
             ```
         - An explicit edge sequence is used verbatim (sorted):
@@ -2132,32 +2200,129 @@ def _scheme_edges(finite: np.ndarray, scheme: str, k: int) -> np.ndarray:
             is not a recognised name.
     """
     name = scheme.lower()
-    if name in NUMPY_SCHEMES:
-        if name == "std_mean":
-            mean, std = float(finite.mean()), float(finite.std())
-            breaks = [mean + mult * std for mult in _STD_MEAN_MULTIPLES]
-            lo, hi = float(finite.min()), float(finite.max())
-            inner = [b for b in breaks if lo < b < hi]
-            return np.array([lo, *inner, hi], dtype=float)
-        if k < 1:
-            raise ValueError(f"`k` must be >= 1, got {k}.")
-        if name == "quantiles":
-            return np.asarray(np.quantile(finite, np.linspace(0.0, 1.0, k + 1)))
-        if name == "percentiles":
-            return np.asarray(np.percentile(finite, np.linspace(0.0, 100.0, k + 1)))
-        # name == "equal_interval"
-        return np.linspace(float(finite.min()), float(finite.max()), k + 1)
+    builder = _SCHEME_BUILDERS.get(name)
+    if builder is None:
+        valid = ", ".join(repr(s) for s in (*NUMPY_SCHEMES, *JENKS_SCHEMES))
+        raise ValueError(
+            f"Unknown classification scheme {scheme!r}. Expected one of "
+            f"{valid}, or an explicit sequence of bin edges."
+        )
+    if name not in _K_FREE_SCHEMES and k < 1:
+        raise ValueError(f"`k` must be >= 1, got {k}.")
+    return builder(finite, k)
 
-    if name in JENKS_SCHEMES:
-        if k < 1:
-            raise ValueError(f"`k` must be >= 1, got {k}.")
-        return _fisher_jenks_edges(finite, k)
 
-    valid = ", ".join(repr(s) for s in (*NUMPY_SCHEMES, *JENKS_SCHEMES))
-    raise ValueError(
-        f"Unknown classification scheme {scheme!r}. Expected one of "
-        f"{valid}, or an explicit sequence of bin edges."
+def _quantile_edges(finite: np.ndarray, k: int) -> np.ndarray:
+    """Return the `k + 1` edges of `k` equal-count classes."""
+    return np.asarray(np.quantile(finite, np.linspace(0.0, 1.0, k + 1)))
+
+
+def _percentile_edges(finite: np.ndarray, k: int) -> np.ndarray:
+    """Return the equal-count edges, computed on the `[0, 100]` convention."""
+    return np.asarray(np.percentile(finite, np.linspace(0.0, 100.0, k + 1)))
+
+
+def _equal_interval_edges(finite: np.ndarray, k: int) -> np.ndarray:
+    """Return the `k + 1` edges of `k` equal-width classes."""
+    return np.linspace(float(finite.min()), float(finite.max()), k + 1)
+
+
+def _clip_breaks(finite: np.ndarray, breaks: Sequence[float]) -> np.ndarray:
+    """Bracket `breaks` with the data range, dropping any outside it.
+
+    Args:
+        finite: The finite-only data.
+        breaks: Candidate interior breaks, ascending.
+
+    Returns:
+        np.ndarray: `[min, *breaks strictly inside the range, max]`.
+    """
+    lo, hi = float(finite.min()), float(finite.max())
+    return np.array([lo, *(b for b in breaks if lo < b < hi), hi], dtype=float)
+
+
+def _std_mean_edges(finite: np.ndarray, _k: int) -> np.ndarray:
+    """Return the `mean + nσ` edges clipped to the data range."""
+    mean, std = float(finite.mean()), float(finite.std())
+    return _clip_breaks(finite, [mean + mult * std for mult in _STD_MEAN_MULTIPLES])
+
+
+def _boxplot_edges(finite: np.ndarray, _k: int) -> np.ndarray:
+    """Return the quartile and whisker-fence edges clipped to the data range."""
+    q1, q2, q3 = (float(q) for q in np.quantile(finite, [0.25, 0.5, 0.75]))
+    whisker = _BOXPLOT_HINGE * (q3 - q1)
+    return _clip_breaks(finite, [q1 - whisker, q1, q2, q3, q3 + whisker])
+
+
+def _headtail_edges(finite: np.ndarray, _k: int) -> np.ndarray:
+    """Return the successive means of the ever-smaller head of the data."""
+    breaks = []
+    head = finite
+    while head.size and head.min() < head.max():
+        breaks.append(float(head.mean()))
+        head = head[head > breaks[-1]]
+    return _clip_breaks(finite, breaks)
+
+
+def _maximum_breaks_edges(finite: np.ndarray, k: int) -> np.ndarray:
+    """Return edges at the midpoints of the `k - 1` widest gaps."""
+    data = np.unique(finite)
+    gaps = np.diff(data)
+    # A stable sort resolves ties by position; dropping all but the last
+    # `k - 1` therefore keeps the upper ones of equally wide gaps.
+    widest = np.sort(np.argsort(gaps, kind="stable")[max(gaps.size - (k - 1), 0) :])
+    middles = (data[widest] + data[widest + 1]) / 2.0
+    return np.concatenate([data[:1], middles, data[-1:]])
+
+
+def _pretty_number(x: float, bounds: tuple[float, float, float]) -> float:
+    """Round positive `x` to 1, 2, 5 or 10 times a power of ten.
+
+    Args:
+        x: The number to round (`> 0`).
+        bounds: The largest mantissas rounded to 1, 2 and 5 respectively.
+
+    Returns:
+        float: The rounded number.
+    """
+    power = 10.0 ** np.floor(np.log10(x))
+    return float((1.0, 2.0, 5.0, 10.0)[np.searchsorted(bounds, x / power)] * power)
+
+
+def _pretty_edges(finite: np.ndarray, k: int) -> np.ndarray:
+    """Return equal-width edges on round numbers that enclose the data."""
+    lo, hi = float(finite.min()), float(finite.max())
+    if lo == hi:
+        return np.array([lo])
+    span = _pretty_number(hi - lo, (1.0, 2.0, 5.0))
+    step = _pretty_number(span / max(k - 1, 1), (1.5, 3.0, 7.0))
+    # Rounding absorbs float noise (1.1 / 0.1 > 11) that would add an empty class.
+    first = np.floor(np.round(lo / step, 9))
+    last = np.ceil(np.round(hi / step, 9))
+    return np.arange(first, last + 1.0) * step
+
+
+def _cap_jenks_sample(data: np.ndarray, label: str, cost: str) -> np.ndarray:
+    """Reduce sorted `data` to a quantile sample above `MAX_JENKS_N` points.
+
+    Args:
+        data: The sorted data.
+        label: The algorithm name, for the warning.
+        cost: Why the full data is too slow, for the warning.
+
+    Returns:
+        np.ndarray: `data` itself, or a `MAX_JENKS_N`-point sample that keeps
+            the minimum and maximum (a `UserWarning` is emitted).
+    """
+    if data.size <= MAX_JENKS_N:
+        return data
+    warnings.warn(
+        f"{label} on {data.size} points is {cost}; classifying a "
+        f"{MAX_JENKS_N}-point quantile sample instead. Pass fewer points "
+        "or use scheme='quantiles' for an exact result.",
+        stacklevel=3,
     )
+    return np.asarray(np.quantile(data, np.linspace(0.0, 1.0, MAX_JENKS_N)))
 
 
 def _fisher_jenks_edges(finite: np.ndarray, k: int) -> np.ndarray:
@@ -2192,15 +2357,8 @@ def _fisher_jenks_edges(finite: np.ndarray, k: int) -> np.ndarray:
         # More classes than points: each value is its own class bound.
         return np.concatenate([[data[0]], data])
 
-    if n > MAX_JENKS_N:
-        warnings.warn(
-            f"Fisher-Jenks on {n} points is O(k·n^2); classifying a "
-            f"{MAX_JENKS_N}-point quantile sample instead. Pass fewer points "
-            "or use scheme='quantiles' for an exact result.",
-            stacklevel=2,
-        )
-        data = np.quantile(data, np.linspace(0.0, 1.0, MAX_JENKS_N))
-        n = data.size
+    data = _cap_jenks_sample(data, "Fisher-Jenks", "O(k·n^2)")
+    n = data.size
 
     centered = data - data.mean()
     s1 = np.concatenate([[0.0], np.cumsum(centered)])
@@ -2231,3 +2389,139 @@ def _fisher_jenks_edges(finite: np.ndarray, k: int) -> np.ndarray:
         j = int(back[m, j])
     bounds.reverse()
     return np.concatenate([[data[0]], bounds])
+
+
+class _Partition:
+    """Sorted data cut into contiguous classes, scored by squared deviation.
+
+    A partition is an integer array `splits` with class `i` spanning
+    `data[splits[i]:splits[i + 1]]`; `splits[0]` is 0 and `splits[-1]` is the
+    data size. Prefix sums make scoring one O(classes).
+
+    Args:
+        data: The sorted data.
+    """
+
+    def __init__(self, data: np.ndarray):
+        self.data = data
+        centered = data - data.mean()
+        self._sum = np.concatenate([[0.0], np.cumsum(centered)])
+        self._square_sum = np.concatenate([[0.0], np.cumsum(centered * centered)])
+
+    def spread(self, splits: np.ndarray) -> float:
+        """Return the within-class sum of squared deviations of `splits`."""
+        lo, hi = splits[:-1], splits[1:]
+        total = self._sum[hi] - self._sum[lo]
+        squares = self._square_sum[hi] - self._square_sum[lo]
+        return float((squares - total * total / (hi - lo)).sum())
+
+    def _improving_move(self, splits: np.ndarray, step: int) -> np.ndarray | None:
+        """Return `splits` after the first one-value move that lowers the spread.
+
+        Args:
+            splits: The current partition.
+            step: `-1` hands a class maximum to the class above, `1` hands a
+                class minimum to the class below.
+
+        Returns:
+            np.ndarray or None: The improved partition, or `None` when no
+                single move in that direction helps.
+        """
+        # Equal-spread partitions differ only by rounding noise; demanding a real
+        # gain keeps the breaks identical across platforms and data offsets.
+        target = self.spread(splits) - 1e-12 * self._square_sum[-1]
+        for bound in range(1, splits.size - 1):
+            moved = splits.copy()
+            moved[bound] += step
+            keeps_classes = moved[bound - 1] < moved[bound] < moved[bound + 1]
+            if keeps_classes and self.spread(moved) < target:
+                return moved
+        return None
+
+    def refine(self, splits: np.ndarray) -> np.ndarray:
+        """Move single values between neighbours until none lowers the spread."""
+        settled = False
+        while not settled:
+            settled = True
+            for step in (-1, 1):
+                moved = self._improving_move(splits, step)
+                while moved is not None:
+                    settled = False
+                    splits = moved
+                    moved = self._improving_move(splits, step)
+        return splits
+
+    def edges(self, splits: np.ndarray) -> np.ndarray:
+        """Return `[min, *class maxima]` for `splits`."""
+        return np.concatenate([self.data[:1], self.data[splits[1:] - 1]])
+
+
+def _quantile_splits(data: np.ndarray, k: int) -> np.ndarray:
+    """Return the partition of sorted `data` into (at most) `k` quantile classes."""
+    uppers = _quantile_edges(data, k)[1:]
+    return np.unique([0, *np.searchsorted(data, uppers, side="right")])
+
+
+def _jenks_caspall_edges(finite: np.ndarray, k: int) -> np.ndarray:
+    """Return class maxima after reassigning values to the nearest median."""
+    data = np.sort(finite)
+    splits = _quantile_splits(data, k)
+    for _ in range(_MAX_CASPALL_PASSES):
+        lo, hi = splits[:-1], splits[1:]
+        medians = (data[(lo + hi - 1) // 2] + data[(lo + hi) // 2]) / 2.0
+        middles = (medians[:-1] + medians[1:]) / 2.0
+        bounds = np.searchsorted(data, middles, side="right")
+        moved = np.unique([0, *bounds, data.size])
+        if np.array_equal(moved, splits):
+            break
+        splits = moved
+    return np.concatenate([data[:1], data[splits[1:] - 1]])
+
+
+def _jenks_caspall_forced_edges(finite: np.ndarray, k: int) -> np.ndarray:
+    """Return class maxima after single-value moves from a quantile start."""
+    data = _cap_jenks_sample(np.sort(finite), "Jenks-Caspall forced", "iterative")
+    partition = _Partition(data)
+    return partition.edges(partition.refine(_quantile_splits(data, k)))
+
+
+def _maxp_edges(finite: np.ndarray, k: int) -> np.ndarray:
+    """Return class maxima of the best refined max-p growth.
+
+    Each class starts from the value nearest a quantile and grows until it
+    meets a neighbour, so between two seeds the one that grows first takes
+    every value. The growth orders come from a private fixed-seed generator:
+    the result is reproducible and numpy's global state is untouched.
+    """
+    data = _cap_jenks_sample(np.sort(finite), "Max-p", "iterative")
+    uppers = _quantile_edges(data, k)[1:]
+    seeds = np.unique([int(np.abs(data - upper).argmin()) for upper in uppers])
+    partition = _Partition(data)
+    rng = np.random.default_rng(0)
+
+    def grow() -> np.ndarray:
+        turn = rng.permutation(seeds.size)
+        lower_first = turn[:-1] < turn[1:]
+        bounds = np.where(lower_first, seeds[1:], seeds[:-1] + 1)
+        return np.array([0, *bounds, data.size])
+
+    starts = [grow() for _ in range(_MAXP_STARTS)]
+    return partition.edges(partition.refine(min(starts, key=partition.spread)))
+
+
+#: Edge builder of every named scheme, called as `builder(finite, k)`.
+_SCHEME_BUILDERS: dict[str, Callable[[np.ndarray, int], np.ndarray]] = {
+    "quantiles": _quantile_edges,
+    "equal_interval": _equal_interval_edges,
+    "percentiles": _percentile_edges,
+    "std_mean": _std_mean_edges,
+    "boxplot": _boxplot_edges,
+    "headtail_breaks": _headtail_edges,
+    "maximum_breaks": _maximum_breaks_edges,
+    "pretty_breaks": _pretty_edges,
+    "fisher_jenks": _fisher_jenks_edges,
+    "natural_breaks": _fisher_jenks_edges,
+    "jenks_caspall": _jenks_caspall_edges,
+    "jenks_caspall_forced": _jenks_caspall_forced_edges,
+    "maxp": _maxp_edges,
+}
