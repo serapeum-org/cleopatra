@@ -86,6 +86,18 @@ class TestViolinGlyphInit:
         with pytest.raises(ValueError, match="1D or 2D"):
             ViolinGlyph(np.zeros((2, 2, 2)))
 
+    def test_plain_scalar_list_is_one_dataset(self):
+        """A plain Python list of numbers becomes a single dataset.
+
+        Test scenario:
+            `[1.0, 2.0, 3.0]` is one vector (its first element is a scalar),
+            so it yields exactly one violin rather than three.
+        """
+        glyph = ViolinGlyph([1.0, 2.0, 3.0, 4.0])
+
+        assert len(glyph.datasets) == 1
+        assert glyph.datasets[0].shape == (4,)
+
 
 class TestViolinGlyphViolin:
     """Tests for ViolinGlyph.violin."""
@@ -166,3 +178,26 @@ class TestViolinGlyphViolin:
         _, returned_ax, _ = ViolinGlyph(datasets).violin(ax=ax)
 
         assert returned_ax is ax
+
+    def test_reuses_construction_axes_when_ax_omitted(self, datasets):
+        """An axes bound at construction is reused when `violin()` gets no ax.
+
+        Test scenario:
+            `ViolinGlyph(datasets, ax=ax).violin()` draws on `ax` without a
+            per-call axes, exercising the "axes already resolved" path.
+        """
+        fig, ax = plt.subplots()
+
+        _, returned_ax, _ = ViolinGlyph(datasets, ax=ax).violin()
+
+        assert returned_ax is ax
+
+    def test_title_is_applied(self, datasets):
+        """A title override is set on the axes.
+
+        Test scenario:
+            `violin(title="Spread")` writes the title onto the axes.
+        """
+        _, ax, _ = ViolinGlyph(datasets).violin(title="Spread")
+
+        assert ax.get_title() == "Spread"
