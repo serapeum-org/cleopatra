@@ -964,6 +964,67 @@ class TestTissotCircles:
         with pytest.raises(ValueError, match="radius_m"):
             tissot_circles([0.0], [0.0], radius_m)
 
+    @pytest.mark.parametrize("as_type", [list, tuple, np.array])
+    def test_one_radius_per_centre(self, as_type):
+        """Test each centre is drawn at its own radius, in input order.
+
+        Args:
+            as_type: Container the radii are passed in.
+
+        Test scenario:
+            100 km and 500 km circles on the equator reach 0.8993 and 4.4966 deg
+            north, whichever sequence type carries the radii.
+        """
+        rings = tissot_circles([0.0, 20.0], [0.0, 0.0], as_type([1e5, 5e5]))
+        norths = [round(float(ring[:, 1].max()), 4) for ring in rings]
+        assert norths == [0.8993, 4.4966], f"wrong extents: {norths}"
+
+    def test_invalid_radius_raises_without_centres(self):
+        """Test a bad scalar radius raises even when there is nothing to draw."""
+        with pytest.raises(ValueError, match="sub-antipodal"):
+            tissot_circles([], [], -1.0)
+
+    def test_single_radius_matches_repeated_radius(self):
+        """Test one radius gives exactly the rings of that radius repeated.
+
+        Test scenario:
+            A scalar applies to every centre, so spelling it out per centre
+            must not change a single vertex.
+        """
+        scalar = tissot_circles([0.0, 30.0], [0.0, 45.0], 5e5)
+        repeated = tissot_circles([0.0, 30.0], [0.0, 45.0], [5e5, 5e5])
+        for one, other in zip(scalar, repeated, strict=True):
+            np.testing.assert_array_equal(one, other)
+
+    @pytest.mark.parametrize("radii", [[1e5, 2e5, 3e5], [1e5], [[1e5, 2e5]]])
+    def test_radius_count_must_match_centres(self, radii):
+        """Test a radius count that is neither one number nor one per centre raises.
+
+        Args:
+            radii: Radii whose shape does not match two centres.
+
+        Test scenario:
+            The error names the shape received and the number of centres.
+        """
+        with pytest.raises(ValueError, match="one per centre") as exc:
+            tissot_circles([0.0, 20.0], [0.0, 0.0], radii)
+        assert str(np.shape(radii)) in str(exc.value), "should name the radii shape"
+        assert "2 centres" in str(exc.value), "should name the number of centres"
+
+    @pytest.mark.parametrize("bad", [0.0, -1.0, np.nan, np.inf, 1e9])
+    def test_invalid_radius_anywhere_in_the_list_raises(self, bad):
+        """Test one bad radius among good ones raises and is named.
+
+        Args:
+            bad: An out-of-domain ground radius in metres.
+
+        Test scenario:
+            Only the last radius is invalid; the error reports that value.
+        """
+        with pytest.raises(ValueError, match="sub-antipodal") as exc:
+            tissot_circles([0.0, 20.0], [0.0, 0.0], [1e5, bad])
+        assert str(exc.value).endswith(f"got {bad}."), f"unexpected: {exc.value}"
+
     def test_too_few_samples_raise(self):
         """Test n < 4 raises ValueError.
 

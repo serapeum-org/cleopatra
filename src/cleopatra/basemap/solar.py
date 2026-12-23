@@ -603,21 +603,24 @@ def add_nightshade(
 def tissot_circles(
     lons: Sequence[float] | np.ndarray,
     lats: Sequence[float] | np.ndarray,
-    radius_m: float,
+    radius_m: float | Sequence[float] | np.ndarray,
     *,
     n: int = DEFAULT_TISSOT_SAMPLES,
 ) -> list[np.ndarray]:
-    """Return geodesic circles of a fixed ground radius as lon/lat rings.
+    """Return geodesic circles of a given ground radius as lon/lat rings.
 
     Generic spherical geometry: each circle is the locus of points a fixed
     great-circle distance (``radius_m`` on a sphere of `MEAN_EARTH_RADIUS_M`)
     from its centre. No CRS is involved; the consumer projects these rings to
-    show how a projection distorts them (that is the Tissot indicatrix).
+    show how a projection distorts them (that is the Tissot indicatrix, drawn
+    with one radius), or to draw each point at its own real size on the ground
+    (a sampling radius, a position's uncertainty), with one radius per centre.
 
     Args:
         lons: Circle-centre longitudes in degrees.
         lats: Circle-centre latitudes in degrees. Same length as ``lons``.
-        radius_m: Ground radius of each circle in metres.
+        radius_m: Ground radius in metres: one number for every circle, or a
+            1-D sequence with one radius per centre, in the same order.
         n: Number of vertices per circle.
 
     Returns:
@@ -626,7 +629,8 @@ def tissot_circles(
 
     Raises:
         ValueError: If ``lons`` or ``lats`` is not 1-D or they differ in shape,
-            if ``radius_m`` is not a positive sub-antipodal radius
+            if ``radius_m`` is neither one number nor one per centre, if any
+            radius is not positive and sub-antipodal
             (``0 < radius_m < pi * R``), or if ``n < 4``.
 
     Examples:
@@ -649,6 +653,13 @@ def tissot_circles(
             4.5
 
             ```
+        - Give one radius per centre to draw each circle at its own size:
+            ```python
+            >>> rings = tissot_circles([0.0, 20.0], [0.0, 0.0], [1e5, 5e5])
+            >>> [round(float(ring[:, 1].max()), 4) for ring in rings]
+            [0.8993, 4.4966]
+
+            ```
     """
     lon_arr = np.atleast_1d(np.asarray(lons, dtype=float))
     lat_arr = np.atleast_1d(np.asarray(lats, dtype=float))
@@ -661,18 +672,26 @@ def tissot_circles(
         raise ValueError(
             f"lons and lats must have the same shape; got {lon_arr.shape} and {lat_arr.shape}."
         )
-    if not 0.0 < radius_m < np.pi * MEAN_EARTH_RADIUS_M:
+    radii = np.asarray(radius_m, dtype=float)
+    if radii.ndim != 0 and radii.shape != lon_arr.shape:
+        raise ValueError(
+            "radius_m must be one number or one per centre; got shape "
+            f"{radii.shape} for {lon_arr.size} centres."
+        )
+    # Negated so that NaN, which fails every comparison, counts as invalid.
+    invalid = ~((radii > 0.0) & (radii < np.pi * MEAN_EARTH_RADIUS_M))
+    if invalid.any():
         raise ValueError(
             "radius_m must be a positive, sub-antipodal ground radius in metres "
-            f"(0, {np.pi * MEAN_EARTH_RADIUS_M:.0f}); got {radius_m}."
+            f"(0, {np.pi * MEAN_EARTH_RADIUS_M:.0f}); got {radii[invalid][0]}."
         )
     if n < 4:
         raise ValueError(f"n must be at least 4 to form a ring; got {n}.")
 
-    radius_rad = radius_m / MEAN_EARTH_RADIUS_M
+    radii = np.broadcast_to(radii, lon_arr.shape)
     return [
-        _small_circle(float(lon), float(lat), radius_rad, n)
-        for lon, lat in zip(lon_arr, lat_arr, strict=True)
+        _small_circle(float(lon), float(lat), float(radius) / MEAN_EARTH_RADIUS_M, n)
+        for lon, lat, radius in zip(lon_arr, lat_arr, radii, strict=True)
     ]
 
 

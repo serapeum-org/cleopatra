@@ -14,8 +14,9 @@ geometry). It has two layers:
       - `night_polygon(when, ...)` — the filled night region as lon/lat rings, closed along the dark
         pole's edge when a pole is in darkness and otherwise split at the antimeridian so a flat map
         does not get a band smeared across the whole world.
-      - `tissot_circles(lons, lats, radius_m, ...)` — geodesic circles of a fixed ground radius, in
-        lon/lat, for building a Tissot indicatrix.
+      - `tissot_circles(lons, lats, radius_m, ...)` — geodesic circles in lon/lat, with one ground
+        radius for all of them (a Tissot indicatrix) or one per centre (points drawn at their real
+        size, such as a sampling radius).
 
 2. **Artists that draw in data coordinates** — `add_nightshade` builds `night_polygon` and draws it
    as a `PolyCollection`, preserving the current axis limits and returning the artist; `add_tissot`
