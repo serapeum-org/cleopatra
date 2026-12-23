@@ -661,7 +661,12 @@ def histogram_colorbar(
     scale = cbar.long_axis.get_transform()
     lo, hi = scale.transform(np.array([cbar.vmin, cbar.vmax], dtype=float))
     edges = np.sort(scale.inverted().transform(np.linspace(lo, hi, bins + 1)))
-    edges[[0, -1]] = sorted((cbar.vmin, cbar.vmax))
+    # The colorbar rounds its ends through the norm's inverse; snap them back to
+    # the exact limits so the extreme values stay inside the end bins.
+    ends = np.array([cbar.vmin, cbar.vmax], dtype=float)
+    limits = np.array([cbar.norm.vmin, cbar.norm.vmax], dtype=float)
+    snapped = np.where(np.isclose(ends, limits, rtol=1e-9, atol=0.0), limits, ends)
+    edges[[0, -1]] = np.sort(snapped)
 
     start = -(depth + _HISTOGRAM_GAP)
     if cbar.long_axis.get_ticks_position() in ("left", "bottom"):
@@ -671,7 +676,6 @@ def histogram_colorbar(
     else:
         bounds, shared = (0.0, start, 1.0, depth), {"sharex": cbar.ax}
     hist_ax = cbar.ax.inset_axes(bounds, **shared)
-    limits = cbar.ax.axis()
     histogram_legend(
         hist_ax,
         data,
@@ -680,7 +684,6 @@ def histogram_colorbar(
         bins=edges,
         orientation="horizontal" if vertical else "vertical",
     )
-    cbar.ax.axis(limits)
     if start < 0:  # keep the bars growing away from the colorbar
         (hist_ax.xaxis if vertical else hist_ax.yaxis).set_inverted(True)
     hist_ax.axis("off")

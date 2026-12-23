@@ -170,6 +170,71 @@ class TestHistogramColorbar:
             gaps.append(hist_ax.get_window_extent().bounds)
         assert gaps[0] == pytest.approx(gaps[1])
 
+    @pytest.mark.parametrize(
+        "figsize, cbar_kw",
+        [
+            ((6.4, 4.8), {}),
+            ((6.4, 4.8), {"shrink": 0.5}),
+            ((6.4, 4.8), {"aspect": 40}),
+            ((6.4, 4.8), {"fraction": 0.02}),
+            ((4, 6), {"fraction": 0.05}),
+            ((6.4, 4.8), {"pad": 0.4}),
+        ],
+    )
+    def test_gap_fits_the_histogram(self, skewed, figsize, cbar_kw):
+        """The space reserved matches the histogram for any bar thickness.
+
+        Args:
+            skewed: The skewed field.
+            figsize: The figure size in inches.
+            cbar_kw: Options that change the bar thickness, or an explicit pad.
+
+        Test scenario:
+            The bar is placed `pad` from the plot when given; otherwise the
+            histogram is left matplotlib's default 5% clear of the plot.
+        """
+        fig, ax = plt.subplots(figsize=figsize)
+        slot = ax.get_position().width
+        image = ax.imshow(skewed, aspect="auto")
+        cbar, hist_ax = histogram_colorbar(image, **cbar_kw)
+        fig.canvas.draw()
+        to_figure = fig.transFigure.inverted()
+        neighbour = cbar.ax if "pad" in cbar_kw else hist_ax
+        left = to_figure.transform(neighbour.get_window_extent())[0, 0]
+        gap = (left - ax.get_position().x1) / slot
+        assert gap == pytest.approx(cbar_kw.get("pad", 0.05), abs=0.005)
+
+    @pytest.mark.parametrize("location", ["right", "left", "top", "bottom"])
+    def test_bars_grow_away_from_the_colorbar(self, skewed, location):
+        """Every bar starts on the colorbar side, with no frame around them.
+
+        Args:
+            skewed: The skewed field.
+            location: The side of the plot the colorbar is on.
+        """
+        _, ax = plt.subplots()
+        cbar, hist_ax = histogram_colorbar(ax.imshow(skewed), location=location)
+        on_x = location in ("right", "left")
+        count_axis = hist_ax.xaxis if on_x else hist_ax.yaxis
+        assert count_axis.get_inverted() == (location in ("right", "top"))
+        assert not hist_ax.axison
+
+    def test_log_norm_colours_and_extremes(self):
+        """On a log scale bars use the norm and keep the extreme cells.
+
+        Test scenario:
+            In floats 10**log10(63.06) falls just below 63.06, which must not
+            drop the largest cell from the count.
+        """
+        _, ax = plt.subplots()
+        field = np.array([[26.72, 30.0], [45.0, 63.06]])
+        image = ax.imshow(field, norm=mcolors.LogNorm())
+        _, hist_ax = histogram_colorbar(image, bins=8)
+        assert sum(p.get_width() for p in hist_ax.patches) == field.size
+        for patch, (low, high) in zip(hist_ax.patches, _bar_values(hist_ax)):
+            expected = image.cmap(image.norm((low + high) / 2))
+            assert patch.get_facecolor() == pytest.approx(expected)
+
     def test_horizontal_orientation(self, skewed):
         """`orientation="horizontal"` lays the bars along x.
 
