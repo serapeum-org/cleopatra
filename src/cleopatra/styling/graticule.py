@@ -95,17 +95,18 @@ class LonLatFormatter(Formatter):
         value = float(value)  # matplotlib passes numpy scalars
         if self._coordinate == "lon":
             value = (value + 180.0) % 360.0 - 180.0
-        # Work on the magnitude as displayed, so a value that rounds onto the
-        # equator, meridian or antimeridian drops its hemisphere too.
-        seconds = round(abs(value) * 3600.0)
-        degrees = seconds / 3600.0 if self._style == "dms" else round(abs(value), 9)
-        if degrees == 0.0:
+        # Compare the text as displayed, so a value that rounds onto the equator,
+        # meridian or antimeridian drops its hemisphere too.
+        if self._style == "decimal":
+            shown, bare = f"{round(abs(value), 9):g}°", ("0°", "180°")
+        else:
+            minutes, second = divmod(round(abs(value) * 3600.0), 60)
+            degree, minute = divmod(minutes, 60)
+            shown = f"{degree}°{minute:02d}'{second:02d}\""
+            bare = ("0°00'00\"", "180°00'00\"")
+        if shown == bare[0]:
             return "0°"
-        if self._coordinate == "lon" and degrees == 180.0:
+        if self._coordinate == "lon" and shown == bare[1]:
             return "180°"
         suffix = _HEMISPHERES[self._coordinate][value < 0]
-        if self._style == "decimal":
-            return f"{degrees:g}°{suffix}"
-        minutes, second = divmod(seconds, 60)
-        degree, minute = divmod(minutes, 60)
-        return f"{degree}°{minute:02d}'{second:02d}\"{suffix}"
+        return f"{shown}{suffix}"
