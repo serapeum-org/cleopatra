@@ -136,7 +136,7 @@ from cleopatra.basemap.reference import natural_earth_points
 
 lonlat, places = natural_earth_points("populated_places", "50m")
 big = places["pop_max"] > 10_000_000
-add_point_labels(ax, dict(zip(places["name"][big], lonlat[big])))
+add_point_labels(ax, dict(zip(places["name"][big], lonlat[big])), color="black")
 ```
 
 To discover the valid arguments, call `available_layers()` and
