@@ -292,6 +292,29 @@ def test_natural_earth_points_rejects_other_layers(cache: Path, layer: str):
     assert "['populated_places']" in str(exc.value), "should list the point layers"
 
 
+def test_natural_earth_points_skips_rows_without_geometry(cache: Path):
+    """A feature with no geometry drops its attributes too, so rows stay aligned."""
+    features = [
+        {"properties": {"name": "Nowhere"}, "geometry": None},
+        {
+            "properties": {"name": "Rome"},
+            "geometry": {"type": "Point", "coordinates": [12.5, 41.9]},
+        },
+    ]
+    path = cache / "ne_110m_populated_places.geojson.gz"
+    with gzip.open(path, "wt", encoding="utf-8") as fh:
+        json.dump({"type": "FeatureCollection", "features": features}, fh)
+    lonlat, attributes = natural_earth_points()
+    assert lonlat.tolist() == [[12.5, 41.9]]
+    assert attributes["name"].tolist() == ["Rome"]
+
+
+def test_natural_earth_points_unknown_resolution(cache: Path):
+    """An unknown resolution is rejected with the list of valid ones."""
+    with pytest.raises(ValueError, match="Unknown resolution '1m'"):
+        natural_earth_points("populated_places", "1m")
+
+
 def test_natural_earth_points_unknown_layer(cache: Path):
     """An unknown layer is rejected with the shared 'Unknown layer' message."""
     with pytest.raises(ValueError, match="Unknown layer"):
@@ -577,6 +600,31 @@ def test_add_features_places_are_visible_with_any_marker(places: Path, marker: s
     add_features(ax, "populated_places", "50m", marker=marker, s=100)
     fig.canvas.draw()
     assert (np.asarray(fig.canvas.buffer_rgba())[..., 0] < 200).any(), "drew nothing"
+    plt.close(fig)
+
+
+def test_add_features_places_override_does_not_change_the_default(places: Path):
+    """Overriding the style in one call leaves the next call's default alone."""
+    fig, ax = plt.subplots()
+    add_features(ax, "populated_places", "50m", c="red", lw=2)
+    add_features(ax, "populated_places", "50m")
+    default = ax.collections[1]
+    np.testing.assert_allclose(default.get_facecolor()[0], [0.2, 0.2, 0.2, 1.0])
+    assert default.get_linewidths().tolist() == [0.5]
+    plt.close(fig)
+
+
+def test_add_features_reprojects_places(cache: Path):
+    """A place lands at its Web Mercator position, x from lon and y from lat."""
+    pytest.importorskip("pyproj", reason="pyproj not installed (tiles extra)")
+    _write_layer(
+        cache, "populated_places", "50m", {"type": "Point", "coordinates": [10, 45]}
+    )
+    fig, ax = plt.subplots()
+    add_features(ax, "populated_places", "50m", crs=3857)
+    np.testing.assert_allclose(
+        ax.collections[0].get_offsets(), [[1113194.9, 5621521.5]], atol=1.0
+    )
     plt.close(fig)
 
 

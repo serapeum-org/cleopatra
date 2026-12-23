@@ -979,6 +979,26 @@ class TestTissotCircles:
         norths = [round(float(ring[:, 1].max()), 4) for ring in rings]
         assert norths == [0.8993, 4.4966], f"wrong extents: {norths}"
 
+    def test_every_vertex_is_its_own_radius_away(self):
+        """Test each ring keeps its own ground distance from its own centre.
+
+        Test scenario:
+            Centres at different latitudes with different radii; the haversine
+            distance from a centre to each vertex of its ring is that radius.
+        """
+        lons, lats, radii = [10.0, -60.0], [60.0, -35.0], [2e5, 8e5]
+        rings = tissot_circles(lons, lats, radii)
+        for lon, lat, radius, ring in zip(lons, lats, radii, rings, strict=True):
+            dlon, dlat = np.radians(ring - [lon, lat]).T
+            h = (
+                np.sin(dlat / 2) ** 2
+                + np.cos(np.radians(lat))
+                * np.cos(np.radians(ring[:, 1]))
+                * np.sin(dlon / 2) ** 2
+            )
+            distance = 2 * solar.MEAN_EARTH_RADIUS_M * np.arcsin(np.sqrt(h))
+            np.testing.assert_allclose(distance, radius, rtol=1e-6)
+
     def test_invalid_radius_raises_without_centres(self):
         """Test a bad scalar radius raises even when there is nothing to draw."""
         with pytest.raises(ValueError, match="sub-antipodal"):
