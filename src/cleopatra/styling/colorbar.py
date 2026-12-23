@@ -27,6 +27,10 @@ from cleopatra.styling.styles import colorbar_legend, histogram_legend
 #: Depth of the `histogram_colorbar` histogram, in colorbar thicknesses.
 _HISTOGRAM_DEPTH = 3.0
 
+#: Most of the plot (as a fraction across the bar) the histogram may take, so an
+#: elongated plot gets a shallower histogram instead of being squeezed away.
+_MAX_HISTOGRAM_SHARE = 0.2
+
 #: Gap between that histogram and the colorbar, in colorbar thicknesses.
 _HISTOGRAM_GAP = 0.15
 
@@ -509,36 +513,43 @@ def _finite_mapped_values(
     return finite
 
 
-def _histogram_pad(
+def _histogram_layout(
     parents: Axes | Sequence[Axes], location: str, cbar_kw: dict
-) -> dict[str, float]:
-    """Return the colorbar `pad` option that leaves room for the histogram.
+) -> tuple[float, dict[str, float]]:
+    """Size the histogram and the gap that holds it.
 
     Args:
         parents: The axes (one or several) the colorbar takes space from.
         location: The side of the plot the colorbar is on.
-        cbar_kw: The caller's colorbar options (`shrink` and `aspect` set the
-            bar thickness, and with it the histogram depth).
+        cbar_kw: The caller's colorbar options (`shrink`, `aspect` and
+            `fraction` set the bar thickness).
 
     Returns:
-        dict[str, float]: Matplotlib's default pad plus the histogram depth, or
-        nothing when the caller set `pad` / `cax` or the figure's layout engine
-        already makes room.
+        tuple[float, dict[str, float]]: The histogram depth in colorbar
+        thicknesses, and the colorbar `pad` option that makes room for it --
+        empty when the caller set `pad` or the figure's layout engine already
+        makes room.
     """
     axes = [parents] if isinstance(parents, Axes) else list(np.ravel(parents))
-    if not axes or location not in _DEFAULT_PADS or {"pad", "cax"} & cbar_kw.keys():
-        return {}
-    engine = axes[0].figure.get_layout_engine()
-    if engine is not None and not engine.colorbar_gridspec:
-        return {}
+    if not axes or location not in _DEFAULT_PADS or "cax" in cbar_kw:
+        return _HISTOGRAM_DEPTH, {}
     boxes = [parent.get_window_extent() for parent in axes]
     width = max(box.x1 for box in boxes) - min(box.x0 for box in boxes)
     height = max(box.y1 for box in boxes) - min(box.y0 for box in boxes)
     vertical = _implied_orientation(location) == "vertical"
     along, across = (height, width) if vertical else (width, height)
-    thickness = along * cbar_kw.get("shrink", 1.0) / cbar_kw.get("aspect", 20)
-    depth = (_HISTOGRAM_DEPTH + _HISTOGRAM_GAP) * thickness / across
-    return {"pad": _DEFAULT_PADS[location] + depth}
+    # Matplotlib caps the thickness at `fraction` of the axes, which is what
+    # binds when the bar runs along the long side of an elongated plot.
+    thickness = min(
+        along * cbar_kw.get("shrink", 1.0) / cbar_kw.get("aspect", 20) / across,
+        cbar_kw.get("fraction", 0.15),
+    )
+    room = min((_HISTOGRAM_DEPTH + _HISTOGRAM_GAP) * thickness, _MAX_HISTOGRAM_SHARE)
+    depth = room / thickness - _HISTOGRAM_GAP
+    engine = axes[0].figure.get_layout_engine()
+    if "pad" in cbar_kw or (engine is not None and not engine.colorbar_gridspec):
+        return depth, {}
+    return depth, {"pad": _DEFAULT_PADS[location] + room}
 
 
 def histogram_colorbar(
@@ -633,9 +644,9 @@ def histogram_colorbar(
     _validate_orientation(orientation)
     vertical = orientation == "vertical"
     parents = ax if ax is not None else getattr(mappable, "axes", None)
-    if parents is not None:
-        side = location or ("right" if vertical else "bottom")
-        cbar_kw.update(_histogram_pad(parents, side, cbar_kw))
+    side = location or ("right" if vertical else "bottom")
+    depth, pad = _histogram_layout([] if parents is None else parents, side, cbar_kw)
+    cbar_kw.update(pad)
     cbar = colorbar_legend(mappable, ax, orientation=orientation, **cbar_kw)
 
     # Work in the colorbar axis' own scale rather than with `norm.inverse`,
@@ -645,13 +656,13 @@ def histogram_colorbar(
     edges = np.sort(scale.inverted().transform(np.linspace(lo, hi, bins + 1)))
     edges[[0, -1]] = sorted((cbar.vmin, cbar.vmax))
 
-    start = -(_HISTOGRAM_DEPTH + _HISTOGRAM_GAP)
+    start = -(depth + _HISTOGRAM_GAP)
     if cbar.long_axis.get_ticks_position() in ("left", "bottom"):
         start = 1.0 + _HISTOGRAM_GAP
     if vertical:
-        bounds, shared = (start, 0.0, _HISTOGRAM_DEPTH, 1.0), {"sharey": cbar.ax}
+        bounds, shared = (start, 0.0, depth, 1.0), {"sharey": cbar.ax}
     else:
-        bounds, shared = (0.0, start, 1.0, _HISTOGRAM_DEPTH), {"sharex": cbar.ax}
+        bounds, shared = (0.0, start, 1.0, depth), {"sharex": cbar.ax}
     hist_ax = cbar.ax.inset_axes(bounds, **shared)
     limits = cbar.ax.axis()
     histogram_legend(

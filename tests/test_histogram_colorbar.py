@@ -112,6 +112,39 @@ class TestHistogramColorbar:
         assert fig.bbox.contains(hist.x0, hist.y0), "histogram leaves the figure"
         assert fig.bbox.contains(hist.x1, hist.y1), "histogram leaves the figure"
 
+    @pytest.mark.parametrize(
+        "figsize, grid, location",
+        [
+            ((10, 3), (1, 1), "bottom"),
+            ((10, 2), (1, 1), "top"),
+            ((6.4, 4.8), (3, 1), "bottom"),
+            ((6.4, 4.8), (1, 6), "right"),
+        ],
+    )
+    def test_plot_keeps_room_on_elongated_axes(self, skewed, figsize, grid, location):
+        """The default gap never squeezes the plot away.
+
+        Args:
+            skewed: The skewed field.
+            figsize: The figure size in inches.
+            grid: The subplot rows and columns.
+            location: A side whose colorbar runs along the longer axes edge.
+
+        Test scenario:
+            The first panel keeps at least 45% of its size across the bar (a
+            plain colorbar leaves 70-80%), and the histogram still clears it.
+        """
+        fig, axes = plt.subplots(*grid, figsize=figsize, squeeze=False)
+        ax = axes[0, 0]
+        across = "width" if location == "right" else "height"
+        before = getattr(ax.get_position(), across)
+        _, hist_ax = histogram_colorbar(
+            ax.imshow(skewed, aspect="auto"), location=location
+        )
+        fig.canvas.draw()
+        assert getattr(ax.get_position(), across) > 0.45 * before
+        assert not hist_ax.get_window_extent().overlaps(ax.get_window_extent())
+
     def test_horizontal_orientation(self, skewed):
         """`orientation="horizontal"` lays the bars along x.
 
