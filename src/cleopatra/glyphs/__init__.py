@@ -13,5 +13,6 @@ Subpackages:
   `vector_glyph`.
 - `primitives` -- explicit geometry you pass in: `scatter_glyph`, `line_glyph`,
   `polygon_glyph`, `flow_glyph`.
-- `stats` -- distribution summaries: `histogram_glyph`, `kde_glyph`.
+- `stats` -- distribution summaries: `histogram_glyph`, `kde_glyph`,
+  `violin_glyph`.
 """
