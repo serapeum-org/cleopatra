@@ -377,6 +377,14 @@ class TestMapclassifyBreaks:
             ("pretty_breaks", TWO_TAILED, 5, [-100, 0, 100, 200]),
             ("jenks_caspall", SKEWED, 4, [0, 12, 25, 38, 900]),
             ("jenks_caspall", LOGNORMAL, 4, [2, 12.7, 22.8, 38.1, 89.4]),
+            (
+                "jenks_caspall",
+                np.array([24.0, 26, 30, 37, 45, 55]),
+                3,
+                [24, 26, 37, 55],
+            ),
+            ("jenks_caspall", np.array([7.0, 16, 35, 45, 54, 55]), 2, [7, 35, 55]),
+            ("pretty_breaks", np.array([0.0, 37, 100]), 4, [0, 50, 100]),
             ("jenks_caspall_forced", SKEWED, 4, [0, 15, 32, 49, 900]),
             ("jenks_caspall_forced", LOGNORMAL, 4, [2, 17.7, 34.5, 57, 89.4]),
         ],
@@ -424,6 +432,54 @@ class TestMapclassifyBreaks:
         quantiles, _ = classify(SKEWED, "quantiles")
         assert len(headtail) < len(quantiles), f"{headtail} vs {quantiles}"
         assert (headtail[1:-1] > np.median(SKEWED)).all(), f"Got {headtail}"
+
+    def test_maximum_breaks_ignores_repeated_values(self):
+        """Repeats leave no gap, so they never supply a break.
+
+        Test scenario:
+            Three distinct values have two gaps, however large `k` is; a break
+            at the repeated 2 would sit on the data.
+        """
+        edges, _ = classify([1.0, 2.0, 2.0, 9.0], "maximum_breaks", 5)
+        assert np.allclose(edges, [1, 1.5, 5.5, 9]), f"Got {edges}"
+
+    @pytest.mark.parametrize(
+        "data, k, count",
+        [([0.0, 0.07], 10, 8), ([0.3, 1.3], 10, 11)],
+        ids=["upper", "lower"],
+    )
+    def test_pretty_breaks_absorb_float_noise(self, data, k, count):
+        """Edges landing on the data add no empty class at either end.
+
+        Args:
+            data: Extremes that are whole multiples of the step.
+            k: A class count that yields that step.
+            count: The expected number of edges.
+
+        Test scenario:
+            In floats 0.07 / 0.01 is just above 7 and 0.3 / 0.1 just below 3.
+        """
+        edges, _ = classify(data, "pretty_breaks", k)
+        assert len(edges) == count, f"Got {edges}"
+        assert np.allclose(edges[[0, -1]], data), f"Got {edges}"
+
+    @pytest.mark.parametrize(
+        "data, k",
+        [
+            ([1.0, 7, 14, 18, 19, 26, 37, 53], 3),
+            ([2.0, 10, 22, 33, 34, 50, 52, 57], 2),
+        ],
+    )
+    def test_maxp_compares_growth_orders(self, data, k):
+        """Trying several growth orders reaches the optimum one order misses.
+
+        Args:
+            data: A sample on which a single growth gets stuck.
+            k: The class count.
+        """
+        found, _ = classify(data, "maxp", k)
+        best, _ = classify(data, "fisher_jenks", k)
+        assert np.array_equal(found, best), f"{found} != {best}"
 
     def test_headtail_stops_on_values_equal_up_to_rounding(self):
         """Top values that differ only by float noise do not loop forever.

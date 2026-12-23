@@ -545,12 +545,16 @@ class TestPickRoundLength:
             (740, "metric", (600.0, "m")),
             (3.2e-6, "metric", (3.0, "µm")),
             (4e-10, "metric", (0.4, "nm")),
+            (0.05, "metric", (5.0, "cm")),
+            (1950, "metric", (1.5, "km")),
             (1609.34, "imperial", (1.0, "mi")),
             (1609, "imperial", (1.0, "mi")),
             (100, "imperial", (300.0, "ft")),
             (0.06, "imperial", (2.0, "in")),
             (1.496e11, "astro", (1.0, "AU")),
             (3.1e16, "astro", (1.0, "pc")),
+            (3.1e19, "astro", (1.0, "kpc")),
+            (3.1e22, "astro", (1.0, "Mpc")),
         ],
     )
     def test_round_value_and_unit(self, metres, system, expected):
@@ -563,6 +567,10 @@ class TestPickRoundLength:
         """
         value, unit = pick_round_length(metres, system)
         assert (value, unit) == (pytest.approx(expected[0]), expected[1])
+
+    def test_value_carries_no_float_noise(self):
+        """A fractional round value is exact, not 0.30000000000000004."""
+        assert pick_round_length(3e-10) == (0.3, "nm")
 
     def test_default_system_is_metric(self):
         """Omitting `system` gives metric units."""
@@ -626,6 +634,17 @@ class TestScaleBarUnits:
         width, texts = self._bar(ax, 0.5, units="metric", metres_per_unit=111_320)
         assert texts[-1] == "50 km", texts
         assert width == pytest.approx(50_000 / 111_320 / 2), width
+
+    def test_large_values_are_captioned_in_full(self, ax):
+        """A length of a million units is not written as 1e+06.
+
+        Args:
+            ax: The populated axes fixture.
+        """
+        _, texts = self._bar(
+            ax, 200_000, units="metric", metres_per_unit=1e4, ticks=False
+        )
+        assert texts == ["2000000 km"], texts
 
     def test_explicit_label_and_ticks(self, ax):
         """A caller's caption wins and tick positions are in the shown unit.
