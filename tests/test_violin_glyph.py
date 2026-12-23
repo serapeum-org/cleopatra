@@ -77,6 +77,17 @@ class TestViolinGlyphInit:
         with pytest.raises(ValueError, match="at least one dataset"):
             ViolinGlyph([])
 
+    def test_empty_ndarray_raises(self):
+        """An empty numpy array is rejected like an empty list.
+
+        Test scenario:
+            `np.array([])` has no data, so construction raises rather than
+            silently building a degenerate empty violin — the __init__
+            docstring advertises this ValueError for empty input.
+        """
+        with pytest.raises(ValueError, match="at least one dataset"):
+            ViolinGlyph(np.array([]))
+
     def test_three_dimensional_array_raises(self):
         """An array with more than two dimensions is rejected.
 
