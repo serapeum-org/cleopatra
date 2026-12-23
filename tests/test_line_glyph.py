@@ -573,6 +573,26 @@ class TestLineGlyphStep:
 
         assert lines[0].get_drawstyle() == "steps-mid"
 
+    def test_honours_shared_style_options(self, series5):
+        """step forwards the shared line_width/linestyle/marker options.
+
+        Test scenario:
+            The class docstring advertises `line_width`/`linestyle`/`marker`
+            as the shared styling contract, and `line` honours them; `step`
+            ("like line, but stepped") must honour the same construction
+            options rather than silently dropping them.
+        """
+        x, y = series5
+
+        _, _, lines = LineGlyph(
+            x, y, line_width=3, linestyle="--", marker="o"
+        ).step()
+
+        line = lines[0]
+        assert line.get_linewidth() == 3
+        assert line.get_linestyle() == "--"
+        assert line.get_marker() == "o"
+
 
 class TestLineGlyphStairs:
     """Tests for LineGlyph.stairs."""

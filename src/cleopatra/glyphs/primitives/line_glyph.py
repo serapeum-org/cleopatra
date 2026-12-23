@@ -499,6 +499,11 @@ class LineGlyph(Glyph):
             tuple[Figure, Axes, list[Line2D]]: The figure, the axes, and
                 the list of drawn step lines (one per series).
 
+        Notes:
+            Like `line`, `step` honours the shared style options
+            (`line_width`, `linestyle`, `marker`, and `glow`), so a glyph
+            constructed with those options draws them on the step line too.
+
         Examples:
             - A single step series with post-step placement:
                 ```python
@@ -524,12 +529,17 @@ class LineGlyph(Glyph):
                 self.x,
                 col,
                 where=where,
+                linestyle=opts["linestyle"],
+                marker=opts["marker"],
+                linewidth=opts["line_width"],
                 alpha=alpha,
                 label=lab,
                 **({"color": color} if len(series) == 1 else {}),
                 **kwargs,
             )
             lines.extend(drawn)
+        if opts["glow"]:
+            add_line_glow(ax, lines, **resolve_glow_options(opts["glow"]))
         self._apply_title(ax, title)
         return self.fig, ax, lines
 
