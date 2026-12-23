@@ -548,7 +548,7 @@ def test_add_features_places_draw_one_marker_each(places: Path):
     plt.close(fig)
 
 
-@pytest.mark.parametrize("key", ["color", "facecolors"])
+@pytest.mark.parametrize("key", ["color", "facecolors", "c"])
 def test_add_features_places_style_overrides_default(places: Path, key: str):
     """Marker colour and size can be overridden with the usual scatter keys."""
     fig, ax = plt.subplots()
@@ -556,6 +556,15 @@ def test_add_features_places_style_overrides_default(places: Path, key: str):
     markers = ax.collections[0]
     assert markers.get_facecolor()[0].tolist() == [1.0, 0.0, 0.0, 1.0]
     assert markers.get_sizes().tolist() == [25]
+    plt.close(fig)
+
+
+@pytest.mark.parametrize("key", ["linewidths", "linewidth", "lw"])
+def test_add_features_places_accept_every_line_width_spelling(places: Path, key: str):
+    """The default width gives way to any of matplotlib's names for it."""
+    fig, ax = plt.subplots()
+    add_features(ax, "populated_places", "50m", **{key: 2})
+    assert ax.collections[0].get_linewidths().tolist() == [2]
     plt.close(fig)
 
 

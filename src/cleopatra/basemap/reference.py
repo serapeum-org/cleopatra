@@ -1150,6 +1150,12 @@ def add_features(
     xlim, ylim = ax.get_xlim(), ax.get_ylim()
     collection: Any
     if kind == "point":
+        # `scatter` refuses two spellings of one property, so a default gives
+        # way when the caller uses another name for it.
+        if "c" in style:
+            opts.pop("color", None)
+        if {"linewidth", "lw"} & style.keys():
+            opts.pop("linewidths", None)
         ax.scatter(*_point_offsets(geoms, transformer).T, zorder=zorder, **opts)
     elif kind == "polygon":
         collection = PathCollection(
