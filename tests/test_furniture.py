@@ -31,6 +31,7 @@ from cleopatra.styling.furniture import (
     _segment_fills,
     add_north_arrow,
     add_scale_bar,
+    pick_round_length,
 )
 
 
@@ -530,6 +531,150 @@ class TestAddScaleBar:
         """
         with pytest.raises(ValueError, match="does not fit"):
             add_scale_bar(ax, 600_000)
+
+
+class TestPickRoundLength:
+    """`pick_round_length` unit and round-number selection -- issue #430."""
+
+    @pytest.mark.parametrize(
+        "metres, system, expected",
+        [
+            (1500, "metric", (1.5, "km")),
+            (25_000, "metric", (25.0, "km")),
+            (999.9, "metric", (1.0, "km")),
+            (740, "metric", (600.0, "m")),
+            (3.2e-6, "metric", (3.0, "µm")),
+            (4e-10, "metric", (0.4, "nm")),
+            (0.05, "metric", (5.0, "cm")),
+            (1950, "metric", (1.5, "km")),
+            (1609.34, "imperial", (1.0, "mi")),
+            (1609, "imperial", (1.0, "mi")),
+            (100, "imperial", (300.0, "ft")),
+            (0.06, "imperial", (2.0, "in")),
+            (1.496e11, "astro", (1.0, "AU")),
+            (3.1e16, "astro", (1.0, "pc")),
+            (3.1e19, "astro", (1.0, "kpc")),
+            (3.1e22, "astro", (1.0, "Mpc")),
+        ],
+    )
+    def test_round_value_and_unit(self, metres, system, expected):
+        """A ground distance maps to a round value in the largest fitting unit.
+
+        Args:
+            metres: The ground distance.
+            system: The unit system.
+            expected: The `(value, unit)` pair.
+        """
+        value, unit = pick_round_length(metres, system)
+        assert (value, unit) == (pytest.approx(expected[0]), expected[1])
+
+    def test_value_carries_no_float_noise(self):
+        """A fractional round value is exact, not 0.30000000000000004."""
+        assert pick_round_length(3e-10) == (0.3, "nm")
+
+    def test_default_system_is_metric(self):
+        """Omitting `system` gives metric units."""
+        assert pick_round_length(2000) == (2.0, "km")
+
+    @pytest.mark.parametrize("bad", [0, -1, float("nan"), float("inf")])
+    def test_bad_distance_raises(self, bad):
+        """A non-positive or non-finite distance is rejected.
+
+        Args:
+            bad: An invalid distance.
+        """
+        with pytest.raises(ValueError, match="metres must be a finite positive"):
+            pick_round_length(bad)
+
+    def test_unknown_system_raises(self):
+        """An unknown system is rejected, listing the valid ones."""
+        with pytest.raises(ValueError, match="'metric', 'imperial', 'astro'"):
+            pick_round_length(10, "nautical")
+
+
+class TestScaleBarUnits:
+    """`ScaleBar(units=...)` rounds the bar and labels it -- issue #430."""
+
+    @staticmethod
+    def _bar(ax, length, **spec):
+        """Draw a bar and return its axes-fraction width and its texts."""
+        inset = add_scale_bar(ax, length, ScaleBar(**spec))
+        ax.figure.canvas.draw()
+        width = inset.get_position().width / ax.get_position().width
+        return width, [text.get_text() for text in ax.texts]
+
+    def test_imperial_resizes_and_labels(self, ax):
+        """A ~1609 m bar becomes exactly one mile, ticked in miles.
+
+        Args:
+            ax: The populated axes fixture, rescaled to metres.
+        """
+        ax.set_xlim(0, 10_000)
+        width, texts = self._bar(ax, 1609, units="imperial")
+        assert texts == ["0", "0.5", "1", "1 mi"], texts
+        assert width == pytest.approx(1609.344 / 10_000), width
+
+    def test_metric_rounds_the_drawn_bar_with_the_label(self, ax):
+        """The drawn length matches the rounded label, not the request.
+
+        Args:
+            ax: The populated axes fixture.
+        """
+        width, texts = self._bar(ax, 117_000, units="metric", ticks=False)
+        assert texts == ["100 km"], texts
+        assert width == pytest.approx(100_000 / 500_000), width
+
+    def test_metres_per_unit_scales_the_axis(self, ax):
+        """On a degree axis the ground scale converts to and from metres.
+
+        Args:
+            ax: The populated axes fixture, rescaled to degrees.
+        """
+        ax.set_xlim(0, 2)
+        width, texts = self._bar(ax, 0.5, units="metric", metres_per_unit=111_320)
+        assert texts[-1] == "50 km", texts
+        assert width == pytest.approx(50_000 / 111_320 / 2), width
+
+    def test_large_values_are_captioned_in_full(self, ax):
+        """A length of a million units is not written as 1e+06.
+
+        Args:
+            ax: The populated axes fixture.
+        """
+        _, texts = self._bar(
+            ax, 200_000, units="metric", metres_per_unit=1e4, ticks=False
+        )
+        assert texts == ["2000000 km"], texts
+
+    def test_explicit_label_and_ticks(self, ax):
+        """A caller's caption wins and tick positions are in the shown unit.
+
+        Args:
+            ax: The populated axes fixture.
+        """
+        _, texts = self._bar(ax, 100_000, units="metric", label="here", ticks=[0, 25])
+        assert texts == ["0", "25", "here"], texts
+
+    def test_without_units_is_unchanged(self, ax):
+        """No `units` keeps the exact length and numeric default caption.
+
+        Args:
+            ax: The populated axes fixture.
+        """
+        width, texts = self._bar(ax, 117_000, metres_per_unit=5.0)
+        assert texts[-1] == "117000", texts
+        assert width == pytest.approx(117_000 / 500_000), width
+
+    @pytest.mark.parametrize("bad", [0, -1, float("nan")])
+    def test_bad_ground_scale_raises(self, ax, bad):
+        """A non-positive or non-finite ground scale is rejected.
+
+        Args:
+            ax: The populated axes fixture.
+            bad: An invalid ground scale.
+        """
+        with pytest.raises(ValueError, match="metres_per_unit must be"):
+            add_scale_bar(ax, 10, ScaleBar(units="metric", metres_per_unit=bad))
 
 
 class TestNorthArrowPatches:

@@ -88,25 +88,32 @@ class TestModuleConstants:
         """The numpy-only scheme tuple lists exactly the no-dependency schemes.
 
         Test scenario:
-            The four numpy schemes are present and the Jenks names are not.
+            The closed-form schemes are present and the Jenks names are not.
         """
         assert set(NUMPY_SCHEMES) == {
             "quantiles",
             "equal_interval",
             "percentiles",
             "std_mean",
+            "boxplot",
+            "headtail_breaks",
+            "maximum_breaks",
+            "pretty_breaks",
         }, f"Unexpected numpy schemes: {NUMPY_SCHEMES}"
         assert "fisher_jenks" not in NUMPY_SCHEMES, "Jenks must not be numpy-only"
 
     def test_jenks_schemes_membership(self):
-        """The Jenks tuple names the two optional-extra schemes.
+        """The Jenks tuple names every within-class-spread optimiser.
 
         Test scenario:
-            ``JENKS_SCHEMES`` is exactly the native Fisher-Jenks names.
+            ``JENKS_SCHEMES`` is exactly the native Jenks-family names.
         """
         assert set(JENKS_SCHEMES) == {
             "fisher_jenks",
             "natural_breaks",
+            "jenks_caspall",
+            "jenks_caspall_forced",
+            "maxp",
         }, f"Unexpected Jenks schemes: {JENKS_SCHEMES}"
 
     def test_scheme_and_k_in_classify_options_not_shared_defaults(self):
@@ -309,6 +316,271 @@ class TestClassify:
         """
         with pytest.raises(ValueError, match="`k` must be >= 1"):
             classify(ramp, "quantiles", k=bad_k)
+
+
+#: Right-skewed sample from issue #428: a 0..49 ramp plus two far outliers.
+SKEWED = np.concatenate([np.arange(50.0), [500.0, 900.0]])
+#: Outliers on both sides, so both box-plot fences fall inside the data.
+TWO_TAILED = np.array([-100.0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 200])
+#: A sorted lognormal sample (heavy upper tail, no ties at the class bounds).
+LOGNORMAL = np.array(
+    [2.0, 5.7, 5.8, 7.3, 8.0, 9.5, 9.7, 9.9, 10.3, 10.4, 10.8, 11.7, 11.8, 12.7]
+    + [14.6, 16.1, 16.3, 17.1, 17.6, 17.6, 17.7, 20.9, 22.1, 22.3, 22.8, 24.9]
+    + [25.0, 28.5, 28.7, 28.8, 30.3, 34.5, 38.1, 44.0, 49.6, 51.8, 57.0, 74.0]
+    + [78.8, 89.4]
+)
+#: The schemes added by issue #428.
+MAPCLASSIFY_BREAKS = (
+    "boxplot",
+    "headtail_breaks",
+    "maximum_breaks",
+    "pretty_breaks",
+    "jenks_caspall",
+    "jenks_caspall_forced",
+    "maxp",
+)
+
+
+def _class_sse(data: np.ndarray, edges: np.ndarray) -> float:
+    """Return the within-class sum of squares of right-closed classes.
+
+    Args:
+        data: The classified values.
+        edges: Bin edges `[min, *class_upper_bounds]`.
+
+    Returns:
+        float: The total squared deviation from each class mean.
+    """
+    ids = np.searchsorted(edges[1:], data, side="left")
+    groups = [data[ids == i] for i in np.unique(ids)]
+    return float(sum(((g - g.mean()) ** 2).sum() for g in groups))
+
+
+class TestMapclassifyBreaks:
+    """Tests for the mapclassify-parity break schemes -- issue #428."""
+
+    @pytest.mark.parametrize(
+        "scheme, data, k, expected",
+        [
+            ("boxplot", SKEWED, 5, [0, 12.75, 25.5, 38.25, 76.5, 900]),
+            ("boxplot", TWO_TAILED, 5, [-100, -5, 2.5, 5, 7.5, 15, 200]),
+            ("headtail_breaks", SKEWED, 5, [0, 50.480769, 700, 900]),
+            (
+                "headtail_breaks",
+                LOGNORMAL,
+                5,
+                [2, 25.3525, 48.730769, 66.766667, 80.733333, 89.4],
+            ),
+            ("maximum_breaks", SKEWED, 4, [0, 48.5, 274.5, 700, 900]),
+            ("maximum_breaks", LOGNORMAL, 4, [2, 41.05, 65.5, 84.1, 89.4]),
+            ("pretty_breaks", SKEWED, 5, [0, 200, 400, 600, 800, 1000]),
+            ("pretty_breaks", TWO_TAILED, 5, [-100, 0, 100, 200]),
+            ("jenks_caspall", SKEWED, 4, [0, 12, 25, 38, 900]),
+            ("jenks_caspall", LOGNORMAL, 4, [2, 12.7, 22.8, 38.1, 89.4]),
+            (
+                "jenks_caspall",
+                np.array([24.0, 26, 30, 37, 45, 55]),
+                3,
+                [24, 26, 37, 55],
+            ),
+            ("jenks_caspall", np.array([7.0, 16, 35, 45, 54, 55]), 2, [7, 35, 55]),
+            ("pretty_breaks", np.array([0.0, 37, 100]), 4, [0, 50, 100]),
+            ("jenks_caspall_forced", SKEWED, 4, [0, 15, 32, 49, 900]),
+            ("jenks_caspall_forced", LOGNORMAL, 4, [2, 17.7, 34.5, 57, 89.4]),
+        ],
+    )
+    def test_matches_reference_breaks(self, scheme, data, k, expected):
+        """Each scheme reproduces the breaks mapclassify 2.11.0 computes.
+
+        Args:
+            scheme: The scheme name.
+            data: The fixed sample to classify.
+            k: The requested class count.
+            expected: `[min, *mapclassify bins]`, with box-plot fences outside
+                the data dropped and pretty breaks keeping their rounded floor.
+
+        Test scenario:
+            Order of the input must not matter, so a reversed copy agrees.
+        """
+        edges, norm = classify(data, scheme, k)
+        assert np.allclose(edges, expected), f"{scheme}: {edges} != {expected}"
+        assert np.array_equal(norm.boundaries, edges), "norm must use the edges"
+        reversed_edges, _ = classify(data[::-1], scheme, k)
+        assert np.allclose(reversed_edges, edges), "input order changed the breaks"
+
+    def test_boxplot_drops_fences_outside_the_data(self, ramp):
+        """Without outliers the box plot is the four quartile classes.
+
+        Args:
+            ramp: The ramp fixture.
+
+        Test scenario:
+            The 0..99 fences are -49.5 and 148.5; keeping them would stretch
+            the colorbar over values the data never takes.
+        """
+        edges, _ = classify(ramp, "boxplot")
+        assert np.allclose(edges, [0, 24.75, 49.5, 74.25, 99]), f"Got {edges}"
+
+    def test_headtail_is_coarser_and_upper_concentrated(self):
+        """Head/tail splits the tail, where quantiles split the bulk.
+
+        Test scenario:
+            On the skewed sample it gives fewer classes than quantiles, and
+            every interior break is above the median.
+        """
+        headtail, _ = classify(SKEWED, "headtail_breaks")
+        quantiles, _ = classify(SKEWED, "quantiles")
+        assert len(headtail) < len(quantiles), f"{headtail} vs {quantiles}"
+        assert (headtail[1:-1] > np.median(SKEWED)).all(), f"Got {headtail}"
+
+    def test_maximum_breaks_ignores_repeated_values(self):
+        """Repeats leave no gap, so they never supply a break.
+
+        Test scenario:
+            Three distinct values have two gaps, however large `k` is; a break
+            at the repeated 2 would sit on the data.
+        """
+        edges, _ = classify([1.0, 2.0, 2.0, 9.0], "maximum_breaks", 5)
+        assert np.allclose(edges, [1, 1.5, 5.5, 9]), f"Got {edges}"
+
+    @pytest.mark.parametrize(
+        "data, k, count",
+        [([0.0, 0.07], 10, 8), ([0.3, 1.3], 10, 11)],
+        ids=["upper", "lower"],
+    )
+    def test_pretty_breaks_absorb_float_noise(self, data, k, count):
+        """Edges landing on the data add no empty class at either end.
+
+        Args:
+            data: Extremes that are whole multiples of the step.
+            k: A class count that yields that step.
+            count: The expected number of edges.
+
+        Test scenario:
+            In floats 0.07 / 0.01 is just above 7 and 0.3 / 0.1 just below 3.
+        """
+        edges, _ = classify(data, "pretty_breaks", k)
+        assert len(edges) == count, f"Got {edges}"
+        assert np.allclose(edges[[0, -1]], data), f"Got {edges}"
+
+    @pytest.mark.parametrize(
+        "data, k",
+        [
+            ([1.0, 7, 14, 18, 19, 26, 37, 53], 3),
+            ([2.0, 10, 22, 33, 34, 50, 52, 57], 2),
+        ],
+    )
+    def test_maxp_compares_growth_orders(self, data, k):
+        """Trying several growth orders reaches the optimum one order misses.
+
+        Args:
+            data: A sample on which a single growth gets stuck.
+            k: The class count.
+        """
+        found, _ = classify(data, "maxp", k)
+        best, _ = classify(data, "fisher_jenks", k)
+        assert np.array_equal(found, best), f"{found} != {best}"
+
+    def test_headtail_stops_on_values_equal_up_to_rounding(self):
+        """Top values that differ only by float noise do not loop forever.
+
+        Test scenario:
+            The mean of 3.3, 3.3 and 1.1 + 2.2 rounds to below all three, so
+            splitting there leaves the head unchanged.
+        """
+        edges, _ = classify([1.0, 2.0, 1.1 + 2.2, 3.3, 3.3], "headtail_breaks")
+        assert edges[0] == 1.0, f"{edges}"
+        assert edges[-1] == 1.1 + 2.2, f"{edges}"
+
+    @pytest.mark.parametrize("data", [SKEWED, TWO_TAILED, LOGNORMAL])
+    @pytest.mark.parametrize("scheme", ["jenks_caspall_forced", "maxp"])
+    def test_local_searches_sit_between_quantiles_and_optimum(self, scheme, data):
+        """The heuristics never beat Fisher-Jenks nor lose to quantiles.
+
+        Args:
+            scheme: A heuristic minimising the within-class spread.
+            data: The fixed sample to classify.
+
+        Test scenario:
+            Fisher-Jenks is the exact minimum of the objective they search.
+        """
+        found = _class_sse(data, classify(data, scheme, 4)[0])
+        best = _class_sse(data, classify(data, "fisher_jenks", 4)[0])
+        start = _class_sse(data, classify(data, "quantiles", 4)[0])
+        assert best - 1e-9 <= found <= start + 1e-9, f"{best} {found} {start}"
+
+    def test_maxp_is_deterministic_and_leaves_global_rng_alone(self):
+        """Repeated runs agree and do not reseed numpy's global generator.
+
+        Test scenario:
+            The random starts come from a private, fixed-seed generator.
+        """
+        np.random.seed(7)
+        expected = np.random.random()
+        np.random.seed(7)
+        first, _ = classify(LOGNORMAL, "maxp", 4)
+        assert np.random.random() == expected, "global RNG state was disturbed"
+        second, _ = classify(LOGNORMAL, "maxp", 4)
+        assert np.array_equal(first, second), f"{first} != {second}"
+
+    @pytest.mark.parametrize("scheme", MAPCLASSIFY_BREAKS)
+    def test_edge_cases(self, scheme):
+        """Degenerate inputs behave like the existing schemes.
+
+        Args:
+            scheme: One of the added scheme names.
+
+        Test scenario:
+            Constant data has no spread; two values, `k=1` and `k` beyond the
+            distinct count still give increasing edges covering the data; NaNs
+            are ignored and names are case-insensitive.
+        """
+        with pytest.raises(ValueError, match="no spread"):
+            classify(np.full(5, 3.0), scheme)
+        for data, k in ([1.0, 2.0], 5), (LOGNORMAL, 1), ([1.0, 1, 1, 2, 9], 5):
+            edges, _ = classify(data, scheme, k)
+            assert (np.diff(edges) > 0).all(), f"{scheme}: {edges}"
+            assert edges[0] <= min(data), f"{scheme}: {edges}"
+            assert edges[-1] >= max(data), f"{scheme}: {edges}"
+        with_nan, _ = classify(np.append(LOGNORMAL, np.nan), scheme.upper())
+        assert np.array_equal(with_nan, classify(LOGNORMAL, scheme)[0])
+
+    @pytest.mark.parametrize("scheme", MAPCLASSIFY_BREAKS)
+    def test_k_validation_and_error_listing(self, scheme):
+        """`k` is checked only where it is used, and errors list the name.
+
+        Args:
+            scheme: One of the added scheme names.
+
+        Test scenario:
+            `boxplot` / `headtail_breaks` derive their class count from the
+            data, so `k=0` is harmless there and rejected elsewhere.
+        """
+        if scheme in ("boxplot", "headtail_breaks"):
+            assert len(classify(LOGNORMAL, scheme, 0)[0]) > 2
+        else:
+            with pytest.raises(ValueError, match="`k` must be >= 1"):
+                classify(LOGNORMAL, scheme, 0)
+        with pytest.raises(ValueError, match=f"'{scheme}'"):
+            classify(LOGNORMAL, "rainbow")
+
+    @pytest.mark.parametrize("scheme", ["jenks_caspall_forced", "maxp"])
+    def test_large_input_is_sampled_with_a_warning(self, monkeypatch, scheme):
+        """The iterative searches sample above the cap but keep the range.
+
+        Args:
+            monkeypatch: Lowers the cap so the test stays fast.
+            scheme: A search that moves one observation at a time.
+
+        Test scenario:
+            200 points with a cap of 50 warn and still span the full data.
+        """
+        monkeypatch.setattr(styles_mod, "MAX_JENKS_N", 50)
+        data = np.random.default_rng(1).lognormal(3, 1, 200)
+        with pytest.warns(UserWarning, match="50-point quantile sample"):
+            edges, _ = classify(data, scheme, 4)
+        assert edges[0] == data.min(), f"{edges}"
+        assert edges[-1] == data.max(), f"{edges}"
 
 
 class TestSchemeEdges:

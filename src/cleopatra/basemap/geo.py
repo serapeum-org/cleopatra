@@ -34,10 +34,11 @@ from collections.abc import Iterable
 from typing import Any
 
 import numpy as np
-from matplotlib.ticker import FuncFormatter, MultipleLocator
+from matplotlib.ticker import MultipleLocator
 
 from cleopatra.basemap import reference, tiles
 from cleopatra.styling import furniture
+from cleopatra.styling.graticule import LonLatFormatter
 
 #: Built-in reference-map style presets for `GeoMixin.add_reference_map`.
 #: `"light"` is tuned for light backgrounds; `"dark"` uses lighter
@@ -118,47 +119,6 @@ def _nice_step(span: float, target_divisions: int = 6) -> float:
         if raw <= candidate:
             return float(candidate)
     return 90.0
-
-
-def _lon_formatter(value: float, _pos: Any = None) -> str:
-    """Format a longitude tick as `°W`/`°E` (0 at the meridian).
-
-    Examples:
-        ```python
-        >>> from cleopatra.basemap.geo import _lon_formatter
-        >>> _lon_formatter(-75), _lon_formatter(10), _lon_formatter(0)
-        ('75°W', '10°E', '0°')
-        >>> _lon_formatter(180), _lon_formatter(-180)
-        ('180°', '180°')
-
-        ```
-    """
-    lon = ((value + 180) % 360) - 180
-    if abs(lon) == 180:  # the antimeridian is neither W nor E
-        return "180°"
-    if lon < 0:
-        return f"{abs(lon):g}°W"
-    if lon > 0:
-        return f"{lon:g}°E"
-    return "0°"
-
-
-def _lat_formatter(value: float, _pos: Any = None) -> str:
-    """Format a latitude tick as `°S`/`°N` (0 at the equator).
-
-    Examples:
-        ```python
-        >>> from cleopatra.basemap.geo import _lat_formatter
-        >>> _lat_formatter(-20), _lat_formatter(45), _lat_formatter(0)
-        ('20°S', '45°N', '0°')
-
-        ```
-    """
-    if value < 0:
-        return f"{abs(value):g}°S"
-    if value > 0:
-        return f"{value:g}°N"
-    return "0°"
 
 
 def _validate_crs(crs: int | str | None) -> int | str | None:
@@ -1157,8 +1117,8 @@ class GeoMixin:
         )
         target.xaxis.set_major_locator(MultipleLocator(step))
         target.yaxis.set_major_locator(MultipleLocator(step))
-        target.xaxis.set_major_formatter(FuncFormatter(_lon_formatter))
-        target.yaxis.set_major_formatter(FuncFormatter(_lat_formatter))
+        target.xaxis.set_major_formatter(LonLatFormatter("lon"))
+        target.yaxis.set_major_formatter(LonLatFormatter("lat"))
         target.grid(True, zorder=zorder - 1, **preset["graticule"])
         target.tick_params(length=0, **preset["labels"])
         for spine in target.spines.values():

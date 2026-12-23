@@ -46,9 +46,24 @@ also re-exported from `cleopatra.glyphs.gridded.array_glyph`.
 `classify` bins a continuous array into discrete colour classes, returning the
 bin edges and a matplotlib `BoundaryNorm`. It is the shared building block behind
 classified (categorical) colouring. All schemes are NumPy-native (no extra
-dependency): `"quantiles"`, `"equal_interval"`, `"percentiles"`, `"std_mean"`,
-and the Jenks-family `"fisher_jenks"` / `"natural_breaks"`. A non-string `scheme`
-is treated as explicit, already-chosen bin edges.
+dependency). A non-string `scheme` is treated as explicit, already-chosen bin edges.
+
+| Scheme | Breaks | Uses `k` |
+| --- | --- | --- |
+| `"quantiles"` / `"percentiles"` | equal-count classes | yes |
+| `"equal_interval"` | equal-width classes | yes |
+| `"std_mean"` | mean ± 0, 1, 2 standard deviations | no |
+| `"boxplot"` | quartiles plus the 1.5·IQR outlier fences that fall inside the data | no |
+| `"headtail_breaks"` | repeated mean split of the upper part, for heavy-tailed data | no |
+| `"maximum_breaks"` | the `k - 1` widest gaps between sorted values | yes |
+| `"pretty_breaks"` | round-number edges enclosing the data | as a target |
+| `"fisher_jenks"` / `"natural_breaks"` | least within-class spread (exact) | yes |
+| `"jenks_caspall"` | nearest-median reassignment from a quantile start | yes |
+| `"jenks_caspall_forced"` | single-value moves from a quantile start | yes |
+| `"maxp"` | classes grown from quantile seeds, then refined | yes |
+
+The last three are heuristics for the spread `"fisher_jenks"` minimises exactly, so prefer
+`"fisher_jenks"` unless you need to match a map made with one of them.
 
 ::: cleopatra.styling.styles.classify
     options:
@@ -81,6 +96,8 @@ Reusable, glyph-independent legend helpers that attach a legend to any `Axes`:
 - `width_legend` — a legend whose line *widths* encode magnitude.
 - `colorbar_legend` — attach a colorbar for a `ScalarMappable`.
 - `histogram_legend` — a colour-mapped histogram drawn as a compact legend.
+- `histogram_colorbar` (in `cleopatra.styling.colorbar`) — a colorbar with the value distribution
+  drawn beside it, on the same axis and in the same colours.
 
 ::: cleopatra.styling.styles.disjoint_legend
     options:
@@ -119,6 +136,12 @@ Reusable, glyph-independent legend helpers that attach a legend to any `Axes`:
       heading_level: 3
 
 ::: cleopatra.styling.styles.histogram_legend
+    options:
+      show_root_heading: true
+      show_source: true
+      heading_level: 3
+
+::: cleopatra.styling.colorbar.histogram_colorbar
     options:
       show_root_heading: true
       show_source: true

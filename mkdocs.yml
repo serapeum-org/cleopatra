@@ -129,6 +129,7 @@ nav:
     - Animations (save/embed): reference/animation.md
     - Watermark (logo + brand text): reference/watermark.md
     - Furniture (scale bar / north arrow): reference/furniture.md
+    - Graticule (lon/lat tick labels): reference/graticule.md
     - Colors: reference/colors-glyph.md
     - Styles: reference/styles-glyph.md
     - Perceptual colour toolkit: reference/perceptual.md

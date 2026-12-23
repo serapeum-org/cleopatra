@@ -8,7 +8,7 @@ the same corner-placement plumbing) and use the same `box` / `label_location` /
 `label_size` vocabulary as `ColorBar`.
 
 ```python
-from cleopatra.styling.furniture import add_scale_bar, add_north_arrow
+from cleopatra.styling.furniture import add_scale_bar, add_north_arrow, pick_round_length
 ```
 
 The key design point is the **package boundary**: these are plain matplotlib artistry and know
@@ -46,6 +46,25 @@ four corners; `pad`, `height` and the two colours are axes-fraction / matplotlib
 `label_location` (`"bottom"` / `"top"` / `None` for the interior side) picks the caption side;
 `box` adds a backing panel (`True`, a colour, or a dict of `Rectangle` kwargs).
 
+### Unit systems
+
+Give `ScaleBar` a unit system and the bar rounds itself to a readable length and writes its own
+caption. `length` is then rounded down (or up by at most 0.5%, so 1609 m still reads "1 mi"), and
+the bar is drawn at the rounded length, so the label always matches what is on the page.
+
+```python
+# axes in metres: 1700 units is rounded down, so the bar is drawn as exactly one mile and captioned "1 mi"
+add_scale_bar(ax, 1_700, ScaleBar(units="imperial"))
+
+# axes in degrees: say how many metres one x unit covers (still yours to compute)
+add_scale_bar(ax, 0.5, ScaleBar(units="metric", metres_per_unit=111_320 * np.cos(np.radians(52))))
+```
+
+`units` is `"metric"` (km down to nm), `"imperial"` (mi, ft, in) or `"astro"` (Mpc, kpc, pc, AU).
+Tick numbers are in the captioned unit, and an explicit `label` still wins. Without `units` the bar
+is exactly `length` data units, as before. `pick_round_length(metres, system)` is the rounding on
+its own.
+
 ## North arrow
 
 ```python
@@ -78,6 +97,8 @@ The free functions stay the API; the methods only supply the glyph's axes.
 ::: cleopatra.styling.furniture.ScaleBar
 
 ::: cleopatra.styling.furniture.add_scale_bar
+
+::: cleopatra.styling.furniture.pick_round_length
 
 ::: cleopatra.styling.furniture.NorthArrow
 

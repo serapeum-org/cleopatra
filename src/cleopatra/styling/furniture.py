@@ -11,7 +11,9 @@ read like `cleopatra.styling.colorbar.ColorBar` (the same `box` /
 
 Both are **plain matplotlib artistry** and know nothing about geography. A
 scale bar is `length` axes **data units** wide with a caller-supplied `label`
-string (e.g. `"100 km"`); a north arrow is rotated by a caller-supplied
+string (e.g. `"100 km"`), or -- given `ScaleBar(units=...)` and how many metres
+one data unit covers -- rounded to a readable length and labelled for you
+(`pick_round_length`); a north arrow is rotated by a caller-supplied
 `rotation` in degrees. The ellipsoidal questions -- how long is 100 km in axis
 units at this latitude, what is the grid convergence here -- belong to whoever
 owns the CRS (the consumer), never to this generic matplotlib layer. So a
@@ -41,7 +43,13 @@ from cleopatra.styling.watermark import _CORNERS, _as_margins, _corner_origin
 if TYPE_CHECKING:
     from matplotlib.axes import Axes
 
-__all__ = ["ScaleBar", "NorthArrow", "add_scale_bar", "add_north_arrow"]
+__all__ = [
+    "ScaleBar",
+    "NorthArrow",
+    "add_scale_bar",
+    "add_north_arrow",
+    "pick_round_length",
+]
 
 #: Furniture sits above ordinary data artists (images ~0, collections ~1-3).
 _FURNITURE_ZORDER = 6.0
@@ -51,6 +59,116 @@ _NORTH_STYLES = ("arrow", "needle", "rose")
 
 #: Tick length as an axes fraction (how far tick marks reach past the bar).
 _TICK_LEN = 0.012
+
+#: Units of each system as `(label, metres)`, largest first.
+_UNIT_SYSTEMS: dict[str, tuple[tuple[str, float], ...]] = {
+    "metric": (
+        ("km", 1e3),
+        ("m", 1.0),
+        ("cm", 1e-2),
+        ("mm", 1e-3),
+        ("µm", 1e-6),
+        ("nm", 1e-9),
+    ),
+    "imperial": (("mi", 1609.344), ("ft", 0.3048), ("in", 0.0254)),
+    "astro": (
+        ("Mpc", 3.0856775814913673e22),
+        ("kpc", 3.0856775814913673e19),
+        ("pc", 3.0856775814913673e16),
+        ("AU", 149_597_870_700.0),
+    ),
+}
+
+#: Leading figures a rounded scale-bar length may take.
+_ROUND_STEPS = (1.0, 1.5, 2.0, 2.5, 3.0, 4.0, 5.0, 6.0, 8.0)
+
+#: How far (as a fraction) a round length may exceed the requested one, so
+#: 1609 m still reads "1 mi" (1609.344 m) instead of dropping to "0.8 mi".
+_ROUND_UP_TOLERANCE = 0.005
+
+
+def _round_ground_length(metres: float, system: str) -> tuple[float, str, float]:
+    """Pick the round value, its unit label and that unit's size in metres.
+
+    Args:
+        metres: The ground distance to round.
+        system: The unit system (a `_UNIT_SYSTEMS` key).
+
+    Returns:
+        tuple[float, str, float]: `(value, unit label, metres per unit)`.
+
+    Raises:
+        ValueError: If `metres` is not finite and positive or `system` is
+            unknown.
+    """
+    if system not in _UNIT_SYSTEMS:
+        valid = ", ".join(repr(name) for name in _UNIT_SYSTEMS)
+        raise ValueError(f"The unit system must be one of {valid}, got {system!r}.")
+    if not np.isfinite(metres) or metres <= 0.0:
+        raise ValueError(f"metres must be a finite positive number, got {metres!r}.")
+    budget = metres * (1.0 + _ROUND_UP_TOLERANCE)
+    units = _UNIT_SYSTEMS[system]
+    label, size = next((unit for unit in units if budget >= unit[1]), units[-1])
+    power = 10.0 ** np.floor(np.log10(budget / size))
+    fitting = [step for step in _ROUND_STEPS if step * power * size <= budget]
+    step = max(fitting, default=1.0)
+    return float(f"{step * power:.6g}"), label, size
+
+
+def pick_round_length(metres: float, system: str = "metric") -> tuple[float, str]:
+    """Pick a round length and unit for a ground distance.
+
+    Uses the largest unit of the system that fits and rounds **down** to a
+    leading figure of 1, 1.5, 2, 2.5, 3, 4, 5, 6 or 8, so a scale bar sized from
+    the result never outgrows the space it was given (a half-percent overshoot
+    is allowed, so 1609 m still reads as one mile).
+
+    Args:
+        metres: The ground distance in metres. Must be finite and `> 0`.
+        system: `"metric"` (km down to nm), `"imperial"` (mi, ft, in) or
+            `"astro"` (Mpc, kpc, pc, AU).
+
+    Returns:
+        tuple[float, str]: The round value and its unit label.
+
+    Raises:
+        ValueError: If `metres` is not finite and positive or `system` is
+            unknown.
+
+    Examples:
+        - Metric distances switch from metres to kilometres:
+            ```python
+            >>> from cleopatra.styling.furniture import pick_round_length
+            >>> pick_round_length(1500)
+            (1.5, 'km')
+            >>> pick_round_length(740)
+            (600.0, 'm')
+
+            ```
+        - Imperial and astronomical units:
+            ```python
+            >>> from cleopatra.styling.furniture import pick_round_length
+            >>> pick_round_length(1609.34, "imperial")
+            (1.0, 'mi')
+            >>> pick_round_length(1.496e11, "astro")
+            (1.0, 'AU')
+
+            ```
+        - An unknown system is rejected:
+            ```python
+            >>> from cleopatra.styling.furniture import pick_round_length
+            >>> pick_round_length(1500, "nautical")
+            Traceback (most recent call last):
+                ...
+            ValueError: The unit system must be one of 'metric', 'imperial', 'astro', got 'nautical'.
+
+            ```
+
+    See Also:
+        ScaleBar: Its `units` option applies this to a drawn bar.
+    """
+    value, label, _ = _round_ground_length(metres, system)
+    return value, label
 
 
 def _resolve_box(box: bool | str | dict | None) -> dict | None:
@@ -146,8 +264,9 @@ class ScaleBar:
     scale-bar call stays small: `add_scale_bar(ax, length, ScaleBar(...))`.
 
     Attributes:
-        label: The caption under (or over) the bar, e.g. `"100 km"`. Defaults
-            to `f"{length:g}"` when `None`.
+        label: The caption under (or over) the bar, e.g. `"100 km"`. When
+            `None`, defaults to the rounded length and unit if `units` is given
+            and to `f"{length:g}"` otherwise.
         location: Which corner to anchor to -- one of `"lower right"`,
             `"lower left"`, `"upper right"`, `"upper left"`.
         pad: The gap between the bar and the axes edges, as an axes fraction --
@@ -157,7 +276,8 @@ class ScaleBar:
             Must be `>= 1`.
         ticks: `True` numbers the `segments + 1` block boundaries `0 .. length`;
             a sequence places tick numbers at those data positions (each in
-            `[0, length]`); `False` draws no tick numbers.
+            `[0, length]`); `False` draws no tick numbers. With `units`, tick
+            numbers and positions are in the unit the bar is labelled in.
         color: The fill of the even blocks and the colour of the block outline,
             the ticks and the text.
         edge_color: The fill of the odd blocks (the alternating light blocks).
@@ -172,6 +292,47 @@ class ScaleBar:
             string, or a dict of `Rectangle` kwargs.
         zorder: The draw order for the furniture. `None` uses a high default
             that sits above the data.
+        units: `"metric"`, `"imperial"` or `"astro"` to round the bar down to a
+            readable length in that system and label it (see
+            `pick_round_length`). `None` draws exactly `length` data units.
+        metres_per_unit: The ground distance one x data unit covers, used only
+            with `units`. The default `1.0` suits axes in metres; pass e.g.
+            `111_320 * cos(latitude)` for axes in degrees of longitude.
+
+    Examples:
+        - Caption a bar yourself; its length stays exactly what you ask for:
+            ```python
+            >>> import matplotlib
+            >>> matplotlib.use("Agg")
+            >>> import matplotlib.pyplot as plt
+            >>> from cleopatra.styling.furniture import ScaleBar, add_scale_bar
+            >>> fig, ax = plt.subplots()
+            >>> _ = ax.set_xlim(0, 100)
+            >>> bar = add_scale_bar(ax, 20, ScaleBar(label="20 µm", ticks=False))
+            >>> [text.get_text() for text in ax.texts]
+            ['20 µm']
+            >>> plt.close(fig)
+
+            ```
+        - On axes in degrees, say how many metres one degree covers:
+            ```python
+            >>> import matplotlib
+            >>> matplotlib.use("Agg")
+            >>> import matplotlib.pyplot as plt
+            >>> from cleopatra.styling.furniture import ScaleBar, add_scale_bar
+            >>> fig, ax = plt.subplots()
+            >>> _ = ax.set_xlim(0, 2)
+            >>> spec = ScaleBar(units="metric", metres_per_unit=111_320)
+            >>> bar = add_scale_bar(ax, 0.5, spec)
+            >>> [text.get_text() for text in ax.texts]
+            ['0', '25', '50', '50 km']
+            >>> plt.close(fig)
+
+            ```
+
+    See Also:
+        add_scale_bar: Draws a bar with these options.
+        pick_round_length: The rounding `units` applies.
     """
 
     label: str | None = None
@@ -186,13 +347,44 @@ class ScaleBar:
     label_size: float | None = None
     box: bool | str | dict | None = None
     zorder: float | None = None
+    units: str | None = None
+    metres_per_unit: float = 1.0
+
+
+def _apply_units(length: float, spec: ScaleBar) -> tuple[float, float, str | None]:
+    """Resolve the drawn length, the length the ticks number, and the caption.
+
+    Args:
+        length: The requested bar length in data units.
+        spec: The presentation options, whose `units` may ask for rounding.
+
+    Returns:
+        tuple[float, float, str or None]: The bar length in data units, the
+        same length in the unit it is labelled in, and the caption. Without
+        `units` the first two are `length` and the caption is `spec.label`.
+
+    Raises:
+        ValueError: If `spec.units` is unknown or `spec.metres_per_unit` is not
+            finite and positive.
+    """
+    if spec.units is None:
+        return length, length, spec.label
+    scale = spec.metres_per_unit
+    if not np.isfinite(scale) or scale <= 0.0:
+        raise ValueError(
+            f"metres_per_unit must be a finite positive number, got {scale!r}."
+        )
+    value, unit, unit_metres = _round_ground_length(length * scale, spec.units)
+    caption = f"{value:.10g} {unit}" if spec.label is None else spec.label
+    return value * unit_metres / scale, value, caption
 
 
 def add_scale_bar(ax: Axes, length: float, spec: ScaleBar | None = None) -> Axes:
     """Draw a segmented scale bar on `ax`, sized in the axes' own data units.
 
     The bar is `length` **data units** wide (the caller computes that number --
-    cleopatra owns no geodesy), rendered as `spec.segments` alternating blocks
+    cleopatra owns no geodesy), or the round length just below it when
+    `spec.units` is set. It is rendered as `spec.segments` alternating blocks
     on a frameless inset axes anchored in one corner. Tick numbers at the block
     boundaries and the caption are drawn on the parent axes in axes-fraction
     coordinates, so the whole assembly stays put across a dpi or limits change
@@ -203,7 +395,8 @@ def add_scale_bar(ax: Axes, length: float, spec: ScaleBar | None = None) -> Axes
             scale, so call this after the data is plotted and the limits are
             final.
         length: The bar length in the axes' **x data units**. Must be finite
-            and `> 0`.
+            and `> 0`. With `spec.units` the bar is rounded down from it (or up
+            by at most 0.5%).
         spec: The presentation options as a `ScaleBar` (label, location, pad,
             segments, colours, box, ...). `None` uses all defaults.
 
@@ -214,7 +407,8 @@ def add_scale_bar(ax: Axes, length: float, spec: ScaleBar | None = None) -> Axes
     Raises:
         ValueError: If `spec.location` is not a corner, `length` is not finite
             and positive, `spec.pad` is out of range, `spec.segments < 1`,
-            `spec.label_location` is not `"top"` / `"bottom"`, the axes has a
+            `spec.label_location` is not `"top"` / `"bottom"`, `spec.units` is
+            unknown, `spec.metres_per_unit` is not positive, the axes has a
             zero-width x-range, or `pad + bar width` leaves no room on the axes.
 
     Examples:
@@ -235,9 +429,27 @@ def add_scale_bar(ax: Axes, length: float, spec: ScaleBar | None = None) -> Axes
             >>> plt.close(fig)
 
             ```
+        - Let the bar pick a round length and label itself in miles:
+            ```python
+            >>> import matplotlib
+            >>> matplotlib.use("Agg")
+            >>> import matplotlib.pyplot as plt
+            >>> from cleopatra.styling.furniture import add_scale_bar, ScaleBar
+            >>> fig, ax = plt.subplots()
+            >>> ax.set_xlim(0, 10_000)
+            (0.0, 10000.0)
+            >>> bar = add_scale_bar(ax, 1_700, ScaleBar(units="imperial"))
+            >>> [text.get_text() for text in ax.texts]
+            ['0', '0.5', '1', '1 mi']
+            >>> plt.close(fig)
+
+            ```
+
+    See Also:
+        ScaleBar: The presentation options.
+        add_north_arrow: The other piece of map furniture.
     """
     spec = spec or ScaleBar()
-    label = spec.label
     location = spec.location
     pad = spec.pad
     height = spec.height
@@ -254,6 +466,7 @@ def add_scale_bar(ax: Axes, length: float, spec: ScaleBar | None = None) -> Axes
         raise ValueError(f"location must be one of {list(_CORNERS)}, got {location!r}.")
     if not np.isfinite(length) or length <= 0.0:
         raise ValueError(f"length must be a finite positive number, got {length!r}.")
+    length, shown_length, label = _apply_units(length, spec)
     if segments < 1:
         raise ValueError(f"segments must be >= 1, got {segments!r}.")
     if label_location not in ("top", "bottom", None):
@@ -301,7 +514,7 @@ def add_scale_bar(ax: Axes, length: float, spec: ScaleBar | None = None) -> Axes
         sign,
         text_va,
         ticks,
-        length,
+        shown_length,
         segments,
         label,
         color,
@@ -387,7 +600,8 @@ def _label_scale_bar(
         text_va: The text vertical alignment (`"top"` / `"bottom"`).
         ticks: The `ticks` option (`True` numbers the block boundaries, a
             sequence numbers those data positions, falsy draws none).
-        length: The bar length in data units.
+        length: The bar length the ticks number: data units, or the labelled
+            unit when `ScaleBar.units` is set.
         segments: The number of blocks (sets the `True` boundary count).
         label: The caption; defaults to `f"{length:g}"` when `None`.
         color: The tick / text colour.
