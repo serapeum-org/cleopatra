@@ -593,6 +593,21 @@ class TestLineGlyphStep:
         assert line.get_linestyle() == "--"
         assert line.get_marker() == "o"
 
+    def test_glow_adds_underlay_lines(self, series5):
+        """A glow option draws extra underlay lines beneath the step line.
+
+        Test scenario:
+            `LineGlyph(x, y, glow=True).step()` applies the glow halo (like
+            `line`), so the axes carries the single step line plus its glow
+            copies rather than just one line.
+        """
+        x, y = series5
+
+        _, ax, lines = LineGlyph(x, y, glow=True).step()
+
+        assert len(lines) == 1
+        assert len(ax.get_lines()) > 1
+
 
 class TestLineGlyphStairs:
     """Tests for LineGlyph.stairs."""
