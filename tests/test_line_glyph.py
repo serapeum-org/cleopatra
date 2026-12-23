@@ -584,9 +584,7 @@ class TestLineGlyphStep:
         """
         x, y = series5
 
-        _, _, lines = LineGlyph(
-            x, y, line_width=3, linestyle="--", marker="o"
-        ).step()
+        _, _, lines = LineGlyph(x, y, line_width=3, linestyle="--", marker="o").step()
 
         line = lines[0]
         assert line.get_linewidth() == 3
@@ -690,9 +688,7 @@ class TestLineGlyphStackplot:
             how `line` treats 2D y.
         """
         x = np.arange(4)
-        y2d = np.column_stack(
-            [np.array([1, 2, 3, 4]), np.array([2, 1, 2, 1])]
-        )
+        y2d = np.column_stack([np.array([1, 2, 3, 4]), np.array([2, 1, 2, 1])])
 
         _, _, areas = LineGlyph(x, y2d).stackplot()
 

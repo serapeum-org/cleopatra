@@ -143,9 +143,7 @@ class TestViolinGlyphViolin:
             `violin(showmeans=True, showmedians=False)` yields `cmeans` and
             drops `cmedians`.
         """
-        _, _, parts = ViolinGlyph(datasets).violin(
-            showmeans=True, showmedians=False
-        )
+        _, _, parts = ViolinGlyph(datasets).violin(showmeans=True, showmedians=False)
 
         assert "cmeans" in parts
         assert "cmedians" not in parts

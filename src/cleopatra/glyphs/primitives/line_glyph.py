@@ -598,9 +598,7 @@ class LineGlyph(Glyph):
                 ```
         """
         if self.y.ndim != 1:
-            raise ValueError(
-                f"stairs requires 1D y (bin values); got {self.y.ndim}D."
-            )
+            raise ValueError(f"stairs requires 1D y (bin values); got {self.y.ndim}D.")
         n = self.y.shape[0]
         if edges is not None:
             edges = np.asarray(edges)

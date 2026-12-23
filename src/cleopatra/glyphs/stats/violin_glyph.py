@@ -117,9 +117,7 @@ class ViolinGlyph(Glyph):
         if isinstance(datasets, np.ndarray):
             arr = np.asarray(datasets, dtype=float)
             if arr.ndim not in (1, 2):
-                raise ValueError(
-                    f"datasets array must be 1D or 2D; got {arr.ndim}D."
-                )
+                raise ValueError(f"datasets array must be 1D or 2D; got {arr.ndim}D.")
             if arr.size == 0:
                 raise ValueError(
                     "violin needs at least one dataset; got an empty input."
