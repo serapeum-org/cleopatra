@@ -745,6 +745,8 @@
       
         
       
+        
+      
     
     
     
@@ -1956,6 +1958,34 @@
     
   
     Furniture (scale bar / north arrow)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../graticule/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Graticule (lon/lat tick labels)
   
 
     
@@ -8418,27 +8448,7 @@ keeps the default.</p>
 
               <details class="mkdocstrings-source">
                 <summary>Source code in <code>src/cleopatra/styling/colorbar.py</code></summary>
-                <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-85"> 85</a></span>
-<span class="normal"><a href="#__codelineno-0-86"> 86</a></span>
-<span class="normal"><a href="#__codelineno-0-87"> 87</a></span>
-<span class="normal"><a href="#__codelineno-0-88"> 88</a></span>
-<span class="normal"><a href="#__codelineno-0-89"> 89</a></span>
-<span class="normal"><a href="#__codelineno-0-90"> 90</a></span>
-<span class="normal"><a href="#__codelineno-0-91"> 91</a></span>
-<span class="normal"><a href="#__codelineno-0-92"> 92</a></span>
-<span class="normal"><a href="#__codelineno-0-93"> 93</a></span>
-<span class="normal"><a href="#__codelineno-0-94"> 94</a></span>
-<span class="normal"><a href="#__codelineno-0-95"> 95</a></span>
-<span class="normal"><a href="#__codelineno-0-96"> 96</a></span>
-<span class="normal"><a href="#__codelineno-0-97"> 97</a></span>
-<span class="normal"><a href="#__codelineno-0-98"> 98</a></span>
-<span class="normal"><a href="#__codelineno-0-99"> 99</a></span>
-<span class="normal"><a href="#__codelineno-0-100">100</a></span>
-<span class="normal"><a href="#__codelineno-0-101">101</a></span>
-<span class="normal"><a href="#__codelineno-0-102">102</a></span>
-<span class="normal"><a href="#__codelineno-0-103">103</a></span>
-<span class="normal"><a href="#__codelineno-0-104">104</a></span>
-<span class="normal"><a href="#__codelineno-0-105">105</a></span>
+                <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-105">105</a></span>
 <span class="normal"><a href="#__codelineno-0-106">106</a></span>
 <span class="normal"><a href="#__codelineno-0-107">107</a></span>
 <span class="normal"><a href="#__codelineno-0-108">108</a></span>
@@ -8721,310 +8731,330 @@ keeps the default.</p>
 <span class="normal"><a href="#__codelineno-0-385">385</a></span>
 <span class="normal"><a href="#__codelineno-0-386">386</a></span>
 <span class="normal"><a href="#__codelineno-0-387">387</a></span>
-<span class="normal"><a href="#__codelineno-0-388">388</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="__codelineno-0-85" name="__codelineno-0-85"></a><span class="k">class</span><span class="w"> </span><span class="nc">ColorBar</span><span class="p">:</span>
-<a id="__codelineno-0-86" name="__codelineno-0-86"></a><span class="w">    </span><span class="sd">"""Placement (and backing box) for the colorbar `plot` / `animate` draws.</span>
-<a id="__codelineno-0-87" name="__codelineno-0-87"></a>
-<a id="__codelineno-0-88" name="__codelineno-0-88"></a><span class="sd">    Bundles the colorbar-layout choices -- which edge it sits on, whether it</span>
-<a id="__codelineno-0-89" name="__codelineno-0-89"></a><span class="sd">    is inset *inside* the frame, and its backing box -- into one value passed</span>
-<a id="__codelineno-0-90" name="__codelineno-0-90"></a><span class="sd">    as `plot(colorbar=...)` / `animate(colorbar=...)`, mirroring `FrameLabel`.</span>
-<a id="__codelineno-0-91" name="__codelineno-0-91"></a><span class="sd">    Pass `colorbar=True` / `False` / `None` for the simple cases and a</span>
-<a id="__codelineno-0-92" name="__codelineno-0-92"></a><span class="sd">    `ColorBar` for placement control.</span>
-<a id="__codelineno-0-93" name="__codelineno-0-93"></a>
-<a id="__codelineno-0-94" name="__codelineno-0-94"></a><span class="sd">    Attributes:</span>
-<a id="__codelineno-0-95" name="__codelineno-0-95"></a><span class="sd">        location: Edge the colorbar sits on -- `"left"`, `"right"`, `"top"`,</span>
-<a id="__codelineno-0-96" name="__codelineno-0-96"></a><span class="sd">            or `"bottom"`. `None` (default) keeps matplotlib's placement</span>
-<a id="__codelineno-0-97" name="__codelineno-0-97"></a><span class="sd">            (right of a vertical bar). Left/right force a vertical bar,</span>
-<a id="__codelineno-0-98" name="__codelineno-0-98"></a><span class="sd">            top/bottom a horizontal one.</span>
-<a id="__codelineno-0-99" name="__codelineno-0-99"></a><span class="sd">        orientation: Bar orientation -- `"vertical"` or `"horizontal"`. `None`</span>
-<a id="__codelineno-0-100" name="__codelineno-0-100"></a><span class="sd">            (default) lets `location` decide, and yields a vertical bar when</span>
-<a id="__codelineno-0-101" name="__codelineno-0-101"></a><span class="sd">            `location` is `None` too. Because a set `location` fixes the</span>
-<a id="__codelineno-0-102" name="__codelineno-0-102"></a><span class="sd">            orientation, an `orientation` that disagrees with it is ignored</span>
-<a id="__codelineno-0-103" name="__codelineno-0-103"></a><span class="sd">            (with a `UserWarning`) -- set only one. The resolved orientation is</span>
-<a id="__codelineno-0-104" name="__codelineno-0-104"></a><span class="sd">            sticky on a reused glyph: a later `ColorBar()` with `orientation`</span>
-<a id="__codelineno-0-105" name="__codelineno-0-105"></a><span class="sd">            unset does not reset a previously applied one.</span>
-<a id="__codelineno-0-106" name="__codelineno-0-106"></a><span class="sd">        inside: When `True`, the colorbar is inset *inside* the frame at</span>
-<a id="__codelineno-0-107" name="__codelineno-0-107"></a><span class="sd">            `location` (overlaying the data) rather than in an outside gutter,</span>
-<a id="__codelineno-0-108" name="__codelineno-0-108"></a><span class="sd">            by default `False`. An inset is a child of the data axes, so it</span>
-<a id="__codelineno-0-109" name="__codelineno-0-109"></a><span class="sd">            tracks the axes through `full_bleed`.</span>
-<a id="__codelineno-0-110" name="__codelineno-0-110"></a><span class="sd">        box: Backing panel behind the scale, so the data does not show through</span>
-<a id="__codelineno-0-111" name="__codelineno-0-111"></a><span class="sd">            its labels. `False` draws none; `True` an opaque white panel; a</span>
-<a id="__codelineno-0-112" name="__codelineno-0-112"></a><span class="sd">            colour string a panel of that colour; a dict of</span>
-<a id="__codelineno-0-113" name="__codelineno-0-113"></a><span class="sd">            `matplotlib.patches.Rectangle` kwargs for full control. Defaults to</span>
-<a id="__codelineno-0-114" name="__codelineno-0-114"></a><span class="sd">            `None`, which becomes `True` when `inside` is set (an inset over</span>
-<a id="__codelineno-0-115" name="__codelineno-0-115"></a><span class="sd">            moving data almost always wants a panel) and stays off otherwise.</span>
-<a id="__codelineno-0-116" name="__codelineno-0-116"></a><span class="sd">            For a real colorbar the panel backs an *inside* colorbar only (it is</span>
-<a id="__codelineno-0-117" name="__codelineno-0-117"></a><span class="sd">            ignored when `inside=False`, which sits in its own gutter); for a</span>
-<a id="__codelineno-0-118" name="__codelineno-0-118"></a><span class="sd">            `style` preset's swatch legend it backs the swatch regardless of</span>
-<a id="__codelineno-0-119" name="__codelineno-0-119"></a><span class="sd">            placement, and the swatch title/values then default to a colour that</span>
-<a id="__codelineno-0-120" name="__codelineno-0-120"></a><span class="sd">            contrasts with the panel (an explicit `label_color`/`tick_color`</span>
-<a id="__codelineno-0-121" name="__codelineno-0-121"></a><span class="sd">            still wins).</span>
-<a id="__codelineno-0-122" name="__codelineno-0-122"></a><span class="sd">        label_color: Colour of the scale's title text -- the colorbar's axis</span>
-<a id="__codelineno-0-123" name="__codelineno-0-123"></a><span class="sd">            label and, for a `style` preset, the swatch legend's title (the</span>
-<a id="__codelineno-0-124" name="__codelineno-0-124"></a><span class="sd">            endpoint values take `tick_color`, not this). `None` (default) keeps</span>
-<a id="__codelineno-0-125" name="__codelineno-0-125"></a><span class="sd">            the default: matplotlib's for a colorbar label; for the swatch, a</span>
-<a id="__codelineno-0-126" name="__codelineno-0-126"></a><span class="sd">            colour that contrasts with `box`, else white.</span>
-<a id="__codelineno-0-127" name="__codelineno-0-127"></a><span class="sd">        tick_color: Colour of the tick labels (the numbers) of a real colorbar</span>
-<a id="__codelineno-0-128" name="__codelineno-0-128"></a><span class="sd">            and, for a `style` preset, the swatch legend's endpoint values.</span>
-<a id="__codelineno-0-129" name="__codelineno-0-129"></a><span class="sd">            `None` (default) keeps matplotlib's default for a colorbar; for the</span>
-<a id="__codelineno-0-130" name="__codelineno-0-130"></a><span class="sd">            swatch it defaults to a colour that contrasts with `box`, else white.</span>
-<a id="__codelineno-0-131" name="__codelineno-0-131"></a><span class="sd">        label: Caption text for the scale (the colorbar's title). `None`</span>
-<a id="__codelineno-0-132" name="__codelineno-0-132"></a><span class="sd">            (default) keeps the current default caption.</span>
-<a id="__codelineno-0-133" name="__codelineno-0-133"></a><span class="sd">        length: Bar length as a fraction of the axis (e.g. `0.8`). `None`</span>
-<a id="__codelineno-0-134" name="__codelineno-0-134"></a><span class="sd">            (default) keeps the default length.</span>
-<a id="__codelineno-0-135" name="__codelineno-0-135"></a><span class="sd">        label_size: Font size of the caption. `None` (default) keeps the</span>
-<a id="__codelineno-0-136" name="__codelineno-0-136"></a><span class="sd">            default.</span>
-<a id="__codelineno-0-137" name="__codelineno-0-137"></a><span class="sd">        label_rotation: Rotation of the caption in degrees. `None` (default)</span>
-<a id="__codelineno-0-138" name="__codelineno-0-138"></a><span class="sd">            leaves matplotlib's own label orientation; pass a value to rotate</span>
-<a id="__codelineno-0-139" name="__codelineno-0-139"></a><span class="sd">            the caption (e.g. `0` for a horizontal caption).</span>
-<a id="__codelineno-0-140" name="__codelineno-0-140"></a><span class="sd">        label_location: Where the caption sits along the bar (e.g. `"center"`).</span>
-<a id="__codelineno-0-141" name="__codelineno-0-141"></a><span class="sd">            Distinct from `location`, which is the bar's *edge*. Valid values</span>
-<a id="__codelineno-0-142" name="__codelineno-0-142"></a><span class="sd">            depend on orientation (vertical bar: `"top"`/`"center"`/`"bottom"`;</span>
-<a id="__codelineno-0-143" name="__codelineno-0-143"></a><span class="sd">            horizontal bar: `"left"`/`"center"`/`"right"`). `None` (default)</span>
-<a id="__codelineno-0-144" name="__codelineno-0-144"></a><span class="sd">            keeps the default.</span>
-<a id="__codelineno-0-145" name="__codelineno-0-145"></a><span class="sd">        ticks_spacing: Spacing between the colorbar's ticks. `None` (default)</span>
-<a id="__codelineno-0-146" name="__codelineno-0-146"></a><span class="sd">            keeps the default.</span>
-<a id="__codelineno-0-147" name="__codelineno-0-147"></a>
-<a id="__codelineno-0-148" name="__codelineno-0-148"></a><span class="sd">    Examples:</span>
-<a id="__codelineno-0-149" name="__codelineno-0-149"></a><span class="sd">        - An inside colorbar on the right -- its box defaults on:</span>
-<a id="__codelineno-0-150" name="__codelineno-0-150"></a><span class="sd">            ```python</span>
-<a id="__codelineno-0-151" name="__codelineno-0-151"></a><span class="sd">            &gt;&gt;&gt; from cleopatra.styling.colorbar import ColorBar</span>
-<a id="__codelineno-0-152" name="__codelineno-0-152"></a><span class="sd">            &gt;&gt;&gt; spec = ColorBar(location="right", inside=True)</span>
-<a id="__codelineno-0-153" name="__codelineno-0-153"></a><span class="sd">            &gt;&gt;&gt; spec.inside, spec.box</span>
-<a id="__codelineno-0-154" name="__codelineno-0-154"></a><span class="sd">            (True, True)</span>
-<a id="__codelineno-0-155" name="__codelineno-0-155"></a>
-<a id="__codelineno-0-156" name="__codelineno-0-156"></a><span class="sd">            ```</span>
-<a id="__codelineno-0-157" name="__codelineno-0-157"></a><span class="sd">        - Black title + tick numbers, outside on the bottom (no box):</span>
-<a id="__codelineno-0-158" name="__codelineno-0-158"></a><span class="sd">            ```python</span>
-<a id="__codelineno-0-159" name="__codelineno-0-159"></a><span class="sd">            &gt;&gt;&gt; from cleopatra.styling.colorbar import ColorBar</span>
-<a id="__codelineno-0-160" name="__codelineno-0-160"></a><span class="sd">            &gt;&gt;&gt; spec = ColorBar(location="bottom", label_color="black", tick_color="black")</span>
-<a id="__codelineno-0-161" name="__codelineno-0-161"></a><span class="sd">            &gt;&gt;&gt; (spec.box, spec.label_color, spec.tick_color)</span>
-<a id="__codelineno-0-162" name="__codelineno-0-162"></a><span class="sd">            (None, 'black', 'black')</span>
-<a id="__codelineno-0-163" name="__codelineno-0-163"></a>
-<a id="__codelineno-0-164" name="__codelineno-0-164"></a><span class="sd">            ```</span>
-<a id="__codelineno-0-165" name="__codelineno-0-165"></a><span class="sd">        - A captioned bar, fully specified through the spec (no loose kwargs):</span>
-<a id="__codelineno-0-166" name="__codelineno-0-166"></a><span class="sd">            ```python</span>
-<a id="__codelineno-0-167" name="__codelineno-0-167"></a><span class="sd">            &gt;&gt;&gt; from cleopatra.styling.colorbar import ColorBar</span>
-<a id="__codelineno-0-168" name="__codelineno-0-168"></a><span class="sd">            &gt;&gt;&gt; spec = ColorBar(location="bottom", label="Rainfall mm/day", length=0.8)</span>
-<a id="__codelineno-0-169" name="__codelineno-0-169"></a><span class="sd">            &gt;&gt;&gt; (spec.label, spec.length)</span>
-<a id="__codelineno-0-170" name="__codelineno-0-170"></a><span class="sd">            ('Rainfall mm/day', 0.8)</span>
-<a id="__codelineno-0-171" name="__codelineno-0-171"></a>
-<a id="__codelineno-0-172" name="__codelineno-0-172"></a><span class="sd">            ```</span>
-<a id="__codelineno-0-173" name="__codelineno-0-173"></a><span class="sd">    """</span>
-<a id="__codelineno-0-174" name="__codelineno-0-174"></a>
-<a id="__codelineno-0-175" name="__codelineno-0-175"></a>    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
-<a id="__codelineno-0-176" name="__codelineno-0-176"></a>        <span class="bp">self</span><span class="p">,</span>
-<a id="__codelineno-0-177" name="__codelineno-0-177"></a>        <span class="o">*</span><span class="p">,</span>
-<a id="__codelineno-0-178" name="__codelineno-0-178"></a>        <span class="n">location</span><span class="p">:</span> <span class="n">Literal</span><span class="p">[</span><span class="s2">"left"</span><span class="p">,</span> <span class="s2">"right"</span><span class="p">,</span> <span class="s2">"top"</span><span class="p">,</span> <span class="s2">"bottom"</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-<a id="__codelineno-0-179" name="__codelineno-0-179"></a>        <span class="n">orientation</span><span class="p">:</span> <span class="n">Literal</span><span class="p">[</span><span class="s2">"vertical"</span><span class="p">,</span> <span class="s2">"horizontal"</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-<a id="__codelineno-0-180" name="__codelineno-0-180"></a>        <span class="n">inside</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
-<a id="__codelineno-0-181" name="__codelineno-0-181"></a>        <span class="n">box</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">|</span> <span class="nb">str</span> <span class="o">|</span> <span class="nb">dict</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-<a id="__codelineno-0-182" name="__codelineno-0-182"></a>        <span class="n">label_color</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-<a id="__codelineno-0-183" name="__codelineno-0-183"></a>        <span class="n">tick_color</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-<a id="__codelineno-0-184" name="__codelineno-0-184"></a>        <span class="n">label</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-<a id="__codelineno-0-185" name="__codelineno-0-185"></a>        <span class="n">length</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-<a id="__codelineno-0-186" name="__codelineno-0-186"></a>        <span class="n">label_size</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-<a id="__codelineno-0-187" name="__codelineno-0-187"></a>        <span class="n">label_rotation</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-<a id="__codelineno-0-188" name="__codelineno-0-188"></a>        <span class="n">label_location</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-<a id="__codelineno-0-189" name="__codelineno-0-189"></a>        <span class="n">ticks_spacing</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-<a id="__codelineno-0-190" name="__codelineno-0-190"></a>    <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<a id="__codelineno-0-191" name="__codelineno-0-191"></a><span class="w">        </span><span class="sd">"""Initialise a `ColorBar`.</span>
-<a id="__codelineno-0-192" name="__codelineno-0-192"></a>
-<a id="__codelineno-0-193" name="__codelineno-0-193"></a><span class="sd">        Args:</span>
-<a id="__codelineno-0-194" name="__codelineno-0-194"></a><span class="sd">            location: Edge to sit on (`"left"`/`"right"`/`"top"`/`"bottom"`),</span>
-<a id="__codelineno-0-195" name="__codelineno-0-195"></a><span class="sd">                or `None` for matplotlib's default placement.</span>
-<a id="__codelineno-0-196" name="__codelineno-0-196"></a><span class="sd">            orientation: Bar orientation (`"vertical"`/`"horizontal"`), or</span>
-<a id="__codelineno-0-197" name="__codelineno-0-197"></a><span class="sd">                `None` to let `location` decide (a vertical bar when neither is</span>
-<a id="__codelineno-0-198" name="__codelineno-0-198"></a><span class="sd">                set). Ignored (with a `UserWarning`) when it disagrees with the</span>
-<a id="__codelineno-0-199" name="__codelineno-0-199"></a><span class="sd">                orientation `location` implies.</span>
-<a id="__codelineno-0-200" name="__codelineno-0-200"></a><span class="sd">            inside: Inset the colorbar inside the frame, by default `False`.</span>
-<a id="__codelineno-0-201" name="__codelineno-0-201"></a><span class="sd">            box: Backing panel for an inside colorbar (`True` / colour / dict),</span>
-<a id="__codelineno-0-202" name="__codelineno-0-202"></a><span class="sd">                or `None` to default it on when `inside` is set.</span>
-<a id="__codelineno-0-203" name="__codelineno-0-203"></a><span class="sd">            label_color: Colour of the scale title / colorbar label (and the</span>
-<a id="__codelineno-0-204" name="__codelineno-0-204"></a><span class="sd">                swatch title for a `style` preset); `None` keeps the default.</span>
-<a id="__codelineno-0-205" name="__codelineno-0-205"></a><span class="sd">            tick_color: Colour of the colorbar's tick numbers; `None` keeps</span>
-<a id="__codelineno-0-206" name="__codelineno-0-206"></a><span class="sd">                matplotlib's default.</span>
-<a id="__codelineno-0-207" name="__codelineno-0-207"></a><span class="sd">            label: Caption text (scale title); `None` keeps the default.</span>
-<a id="__codelineno-0-208" name="__codelineno-0-208"></a><span class="sd">            length: Bar length as a fraction of the axis; `None` keeps the</span>
-<a id="__codelineno-0-209" name="__codelineno-0-209"></a><span class="sd">                default.</span>
-<a id="__codelineno-0-210" name="__codelineno-0-210"></a><span class="sd">            label_size: Caption font size; `None` keeps the default.</span>
-<a id="__codelineno-0-211" name="__codelineno-0-211"></a><span class="sd">            label_rotation: Caption rotation in degrees; `None` leaves</span>
-<a id="__codelineno-0-212" name="__codelineno-0-212"></a><span class="sd">                matplotlib's own label orientation.</span>
-<a id="__codelineno-0-213" name="__codelineno-0-213"></a><span class="sd">            label_location: Caption placement along the bar (distinct from</span>
-<a id="__codelineno-0-214" name="__codelineno-0-214"></a><span class="sd">                `location`, the bar's edge); valid values depend on orientation</span>
-<a id="__codelineno-0-215" name="__codelineno-0-215"></a><span class="sd">                (vertical: top/center/bottom, horizontal: left/center/right);</span>
-<a id="__codelineno-0-216" name="__codelineno-0-216"></a><span class="sd">                `None` keeps the default.</span>
-<a id="__codelineno-0-217" name="__codelineno-0-217"></a><span class="sd">            ticks_spacing: Spacing between the colorbar's ticks; `None` keeps</span>
-<a id="__codelineno-0-218" name="__codelineno-0-218"></a><span class="sd">                the default.</span>
-<a id="__codelineno-0-219" name="__codelineno-0-219"></a><span class="sd">        """</span>
-<a id="__codelineno-0-220" name="__codelineno-0-220"></a>        <span class="n">_validate_orientation</span><span class="p">(</span><span class="n">orientation</span><span class="p">)</span>
-<a id="__codelineno-0-221" name="__codelineno-0-221"></a>        <span class="n">_warn_orientation_conflict</span><span class="p">(</span><span class="n">location</span><span class="p">,</span> <span class="n">orientation</span><span class="p">)</span>
-<a id="__codelineno-0-222" name="__codelineno-0-222"></a>        <span class="n">_validate_label_location</span><span class="p">(</span><span class="n">location</span><span class="p">,</span> <span class="n">orientation</span><span class="p">,</span> <span class="n">label_location</span><span class="p">)</span>
-<a id="__codelineno-0-223" name="__codelineno-0-223"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">location</span> <span class="o">=</span> <span class="n">location</span>
-<a id="__codelineno-0-224" name="__codelineno-0-224"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">orientation</span> <span class="o">=</span> <span class="n">orientation</span>
-<a id="__codelineno-0-225" name="__codelineno-0-225"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">inside</span> <span class="o">=</span> <span class="n">inside</span>
-<a id="__codelineno-0-226" name="__codelineno-0-226"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">box</span> <span class="o">=</span> <span class="kc">True</span> <span class="k">if</span> <span class="p">(</span><span class="n">inside</span> <span class="ow">and</span> <span class="n">box</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">)</span> <span class="k">else</span> <span class="n">box</span>
-<a id="__codelineno-0-227" name="__codelineno-0-227"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">label_color</span> <span class="o">=</span> <span class="n">label_color</span>
-<a id="__codelineno-0-228" name="__codelineno-0-228"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">tick_color</span> <span class="o">=</span> <span class="n">tick_color</span>
-<a id="__codelineno-0-229" name="__codelineno-0-229"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">label</span> <span class="o">=</span> <span class="n">label</span>
-<a id="__codelineno-0-230" name="__codelineno-0-230"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">length</span> <span class="o">=</span> <span class="n">length</span>
-<a id="__codelineno-0-231" name="__codelineno-0-231"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">label_size</span> <span class="o">=</span> <span class="n">label_size</span>
-<a id="__codelineno-0-232" name="__codelineno-0-232"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">label_rotation</span> <span class="o">=</span> <span class="n">label_rotation</span>
-<a id="__codelineno-0-233" name="__codelineno-0-233"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">label_location</span> <span class="o">=</span> <span class="n">label_location</span>
-<a id="__codelineno-0-234" name="__codelineno-0-234"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">ticks_spacing</span> <span class="o">=</span> <span class="n">ticks_spacing</span>
-<a id="__codelineno-0-235" name="__codelineno-0-235"></a>
-<a id="__codelineno-0-236" name="__codelineno-0-236"></a>    <span class="k">def</span><span class="w"> </span><span class="nf">to_options</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
-<a id="__codelineno-0-237" name="__codelineno-0-237"></a><span class="w">        </span><span class="sd">"""Map this spec's fields onto the `cbar_*` `default_options` keys.</span>
-<a id="__codelineno-0-238" name="__codelineno-0-238"></a>
-<a id="__codelineno-0-239" name="__codelineno-0-239"></a><span class="sd">        Mirrors the other grouped styling objects' `to_options`: the object</span>
-<a id="__codelineno-0-240" name="__codelineno-0-240"></a><span class="sd">        owns the translation from its own fields to the flat render options</span>
-<a id="__codelineno-0-241" name="__codelineno-0-241"></a><span class="sd">        `create_color_bar` reads. Placement fields are always emitted (so a</span>
-<a id="__codelineno-0-242" name="__codelineno-0-242"></a><span class="sd">        reused glyph's prior placement is overwritten); the caption / sizing /</span>
-<a id="__codelineno-0-243" name="__codelineno-0-243"></a><span class="sd">        orientation / tick-spacing fields are emitted only when set, leaving an</span>
-<a id="__codelineno-0-244" name="__codelineno-0-244"></a><span class="sd">        unset field at the existing default.</span>
-<a id="__codelineno-0-245" name="__codelineno-0-245"></a>
-<a id="__codelineno-0-246" name="__codelineno-0-246"></a><span class="sd">        Returns:</span>
-<a id="__codelineno-0-247" name="__codelineno-0-247"></a><span class="sd">            dict: `default_options` updates for this spec, always including</span>
-<a id="__codelineno-0-248" name="__codelineno-0-248"></a><span class="sd">                `add_colorbar=True`.</span>
-<a id="__codelineno-0-249" name="__codelineno-0-249"></a>
-<a id="__codelineno-0-250" name="__codelineno-0-250"></a><span class="sd">        Examples:</span>
-<a id="__codelineno-0-251" name="__codelineno-0-251"></a><span class="sd">            - Placement maps onto `cbar_*`; unset caption fields are omitted:</span>
-<a id="__codelineno-0-252" name="__codelineno-0-252"></a><span class="sd">                ```python</span>
-<a id="__codelineno-0-253" name="__codelineno-0-253"></a><span class="sd">                &gt;&gt;&gt; from cleopatra.styling.colorbar import ColorBar</span>
-<a id="__codelineno-0-254" name="__codelineno-0-254"></a><span class="sd">                &gt;&gt;&gt; ColorBar(location="left", inside=True).to_options()["cbar_location"]</span>
-<a id="__codelineno-0-255" name="__codelineno-0-255"></a><span class="sd">                'left'</span>
-<a id="__codelineno-0-256" name="__codelineno-0-256"></a><span class="sd">                &gt;&gt;&gt; "cbar_label" in ColorBar(location="right").to_options()</span>
-<a id="__codelineno-0-257" name="__codelineno-0-257"></a><span class="sd">                False</span>
+<span class="normal"><a href="#__codelineno-0-388">388</a></span>
+<span class="normal"><a href="#__codelineno-0-389">389</a></span>
+<span class="normal"><a href="#__codelineno-0-390">390</a></span>
+<span class="normal"><a href="#__codelineno-0-391">391</a></span>
+<span class="normal"><a href="#__codelineno-0-392">392</a></span>
+<span class="normal"><a href="#__codelineno-0-393">393</a></span>
+<span class="normal"><a href="#__codelineno-0-394">394</a></span>
+<span class="normal"><a href="#__codelineno-0-395">395</a></span>
+<span class="normal"><a href="#__codelineno-0-396">396</a></span>
+<span class="normal"><a href="#__codelineno-0-397">397</a></span>
+<span class="normal"><a href="#__codelineno-0-398">398</a></span>
+<span class="normal"><a href="#__codelineno-0-399">399</a></span>
+<span class="normal"><a href="#__codelineno-0-400">400</a></span>
+<span class="normal"><a href="#__codelineno-0-401">401</a></span>
+<span class="normal"><a href="#__codelineno-0-402">402</a></span>
+<span class="normal"><a href="#__codelineno-0-403">403</a></span>
+<span class="normal"><a href="#__codelineno-0-404">404</a></span>
+<span class="normal"><a href="#__codelineno-0-405">405</a></span>
+<span class="normal"><a href="#__codelineno-0-406">406</a></span>
+<span class="normal"><a href="#__codelineno-0-407">407</a></span>
+<span class="normal"><a href="#__codelineno-0-408">408</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="__codelineno-0-105" name="__codelineno-0-105"></a><span class="k">class</span><span class="w"> </span><span class="nc">ColorBar</span><span class="p">:</span>
+<a id="__codelineno-0-106" name="__codelineno-0-106"></a><span class="w">    </span><span class="sd">"""Placement (and backing box) for the colorbar `plot` / `animate` draws.</span>
+<a id="__codelineno-0-107" name="__codelineno-0-107"></a>
+<a id="__codelineno-0-108" name="__codelineno-0-108"></a><span class="sd">    Bundles the colorbar-layout choices -- which edge it sits on, whether it</span>
+<a id="__codelineno-0-109" name="__codelineno-0-109"></a><span class="sd">    is inset *inside* the frame, and its backing box -- into one value passed</span>
+<a id="__codelineno-0-110" name="__codelineno-0-110"></a><span class="sd">    as `plot(colorbar=...)` / `animate(colorbar=...)`, mirroring `FrameLabel`.</span>
+<a id="__codelineno-0-111" name="__codelineno-0-111"></a><span class="sd">    Pass `colorbar=True` / `False` / `None` for the simple cases and a</span>
+<a id="__codelineno-0-112" name="__codelineno-0-112"></a><span class="sd">    `ColorBar` for placement control.</span>
+<a id="__codelineno-0-113" name="__codelineno-0-113"></a>
+<a id="__codelineno-0-114" name="__codelineno-0-114"></a><span class="sd">    Attributes:</span>
+<a id="__codelineno-0-115" name="__codelineno-0-115"></a><span class="sd">        location: Edge the colorbar sits on -- `"left"`, `"right"`, `"top"`,</span>
+<a id="__codelineno-0-116" name="__codelineno-0-116"></a><span class="sd">            or `"bottom"`. `None` (default) keeps matplotlib's placement</span>
+<a id="__codelineno-0-117" name="__codelineno-0-117"></a><span class="sd">            (right of a vertical bar). Left/right force a vertical bar,</span>
+<a id="__codelineno-0-118" name="__codelineno-0-118"></a><span class="sd">            top/bottom a horizontal one.</span>
+<a id="__codelineno-0-119" name="__codelineno-0-119"></a><span class="sd">        orientation: Bar orientation -- `"vertical"` or `"horizontal"`. `None`</span>
+<a id="__codelineno-0-120" name="__codelineno-0-120"></a><span class="sd">            (default) lets `location` decide, and yields a vertical bar when</span>
+<a id="__codelineno-0-121" name="__codelineno-0-121"></a><span class="sd">            `location` is `None` too. Because a set `location` fixes the</span>
+<a id="__codelineno-0-122" name="__codelineno-0-122"></a><span class="sd">            orientation, an `orientation` that disagrees with it is ignored</span>
+<a id="__codelineno-0-123" name="__codelineno-0-123"></a><span class="sd">            (with a `UserWarning`) -- set only one. The resolved orientation is</span>
+<a id="__codelineno-0-124" name="__codelineno-0-124"></a><span class="sd">            sticky on a reused glyph: a later `ColorBar()` with `orientation`</span>
+<a id="__codelineno-0-125" name="__codelineno-0-125"></a><span class="sd">            unset does not reset a previously applied one.</span>
+<a id="__codelineno-0-126" name="__codelineno-0-126"></a><span class="sd">        inside: When `True`, the colorbar is inset *inside* the frame at</span>
+<a id="__codelineno-0-127" name="__codelineno-0-127"></a><span class="sd">            `location` (overlaying the data) rather than in an outside gutter,</span>
+<a id="__codelineno-0-128" name="__codelineno-0-128"></a><span class="sd">            by default `False`. An inset is a child of the data axes, so it</span>
+<a id="__codelineno-0-129" name="__codelineno-0-129"></a><span class="sd">            tracks the axes through `full_bleed`.</span>
+<a id="__codelineno-0-130" name="__codelineno-0-130"></a><span class="sd">        box: Backing panel behind the scale, so the data does not show through</span>
+<a id="__codelineno-0-131" name="__codelineno-0-131"></a><span class="sd">            its labels. `False` draws none; `True` an opaque white panel; a</span>
+<a id="__codelineno-0-132" name="__codelineno-0-132"></a><span class="sd">            colour string a panel of that colour; a dict of</span>
+<a id="__codelineno-0-133" name="__codelineno-0-133"></a><span class="sd">            `matplotlib.patches.Rectangle` kwargs for full control. Defaults to</span>
+<a id="__codelineno-0-134" name="__codelineno-0-134"></a><span class="sd">            `None`, which becomes `True` when `inside` is set (an inset over</span>
+<a id="__codelineno-0-135" name="__codelineno-0-135"></a><span class="sd">            moving data almost always wants a panel) and stays off otherwise.</span>
+<a id="__codelineno-0-136" name="__codelineno-0-136"></a><span class="sd">            For a real colorbar the panel backs an *inside* colorbar only (it is</span>
+<a id="__codelineno-0-137" name="__codelineno-0-137"></a><span class="sd">            ignored when `inside=False`, which sits in its own gutter); for a</span>
+<a id="__codelineno-0-138" name="__codelineno-0-138"></a><span class="sd">            `style` preset's swatch legend it backs the swatch regardless of</span>
+<a id="__codelineno-0-139" name="__codelineno-0-139"></a><span class="sd">            placement, and the swatch title/values then default to a colour that</span>
+<a id="__codelineno-0-140" name="__codelineno-0-140"></a><span class="sd">            contrasts with the panel (an explicit `label_color`/`tick_color`</span>
+<a id="__codelineno-0-141" name="__codelineno-0-141"></a><span class="sd">            still wins).</span>
+<a id="__codelineno-0-142" name="__codelineno-0-142"></a><span class="sd">        label_color: Colour of the scale's title text -- the colorbar's axis</span>
+<a id="__codelineno-0-143" name="__codelineno-0-143"></a><span class="sd">            label and, for a `style` preset, the swatch legend's title (the</span>
+<a id="__codelineno-0-144" name="__codelineno-0-144"></a><span class="sd">            endpoint values take `tick_color`, not this). `None` (default) keeps</span>
+<a id="__codelineno-0-145" name="__codelineno-0-145"></a><span class="sd">            the default: matplotlib's for a colorbar label; for the swatch, a</span>
+<a id="__codelineno-0-146" name="__codelineno-0-146"></a><span class="sd">            colour that contrasts with `box`, else white.</span>
+<a id="__codelineno-0-147" name="__codelineno-0-147"></a><span class="sd">        tick_color: Colour of the tick labels (the numbers) of a real colorbar</span>
+<a id="__codelineno-0-148" name="__codelineno-0-148"></a><span class="sd">            and, for a `style` preset, the swatch legend's endpoint values.</span>
+<a id="__codelineno-0-149" name="__codelineno-0-149"></a><span class="sd">            `None` (default) keeps matplotlib's default for a colorbar; for the</span>
+<a id="__codelineno-0-150" name="__codelineno-0-150"></a><span class="sd">            swatch it defaults to a colour that contrasts with `box`, else white.</span>
+<a id="__codelineno-0-151" name="__codelineno-0-151"></a><span class="sd">        label: Caption text for the scale (the colorbar's title). `None`</span>
+<a id="__codelineno-0-152" name="__codelineno-0-152"></a><span class="sd">            (default) keeps the current default caption.</span>
+<a id="__codelineno-0-153" name="__codelineno-0-153"></a><span class="sd">        length: Bar length as a fraction of the axis (e.g. `0.8`). `None`</span>
+<a id="__codelineno-0-154" name="__codelineno-0-154"></a><span class="sd">            (default) keeps the default length.</span>
+<a id="__codelineno-0-155" name="__codelineno-0-155"></a><span class="sd">        label_size: Font size of the caption. `None` (default) keeps the</span>
+<a id="__codelineno-0-156" name="__codelineno-0-156"></a><span class="sd">            default.</span>
+<a id="__codelineno-0-157" name="__codelineno-0-157"></a><span class="sd">        label_rotation: Rotation of the caption in degrees. `None` (default)</span>
+<a id="__codelineno-0-158" name="__codelineno-0-158"></a><span class="sd">            leaves matplotlib's own label orientation; pass a value to rotate</span>
+<a id="__codelineno-0-159" name="__codelineno-0-159"></a><span class="sd">            the caption (e.g. `0` for a horizontal caption).</span>
+<a id="__codelineno-0-160" name="__codelineno-0-160"></a><span class="sd">        label_location: Where the caption sits along the bar (e.g. `"center"`).</span>
+<a id="__codelineno-0-161" name="__codelineno-0-161"></a><span class="sd">            Distinct from `location`, which is the bar's *edge*. Valid values</span>
+<a id="__codelineno-0-162" name="__codelineno-0-162"></a><span class="sd">            depend on orientation (vertical bar: `"top"`/`"center"`/`"bottom"`;</span>
+<a id="__codelineno-0-163" name="__codelineno-0-163"></a><span class="sd">            horizontal bar: `"left"`/`"center"`/`"right"`). `None` (default)</span>
+<a id="__codelineno-0-164" name="__codelineno-0-164"></a><span class="sd">            keeps the default.</span>
+<a id="__codelineno-0-165" name="__codelineno-0-165"></a><span class="sd">        ticks_spacing: Spacing between the colorbar's ticks. `None` (default)</span>
+<a id="__codelineno-0-166" name="__codelineno-0-166"></a><span class="sd">            keeps the default.</span>
+<a id="__codelineno-0-167" name="__codelineno-0-167"></a>
+<a id="__codelineno-0-168" name="__codelineno-0-168"></a><span class="sd">    Examples:</span>
+<a id="__codelineno-0-169" name="__codelineno-0-169"></a><span class="sd">        - An inside colorbar on the right -- its box defaults on:</span>
+<a id="__codelineno-0-170" name="__codelineno-0-170"></a><span class="sd">            ```python</span>
+<a id="__codelineno-0-171" name="__codelineno-0-171"></a><span class="sd">            &gt;&gt;&gt; from cleopatra.styling.colorbar import ColorBar</span>
+<a id="__codelineno-0-172" name="__codelineno-0-172"></a><span class="sd">            &gt;&gt;&gt; spec = ColorBar(location="right", inside=True)</span>
+<a id="__codelineno-0-173" name="__codelineno-0-173"></a><span class="sd">            &gt;&gt;&gt; spec.inside, spec.box</span>
+<a id="__codelineno-0-174" name="__codelineno-0-174"></a><span class="sd">            (True, True)</span>
+<a id="__codelineno-0-175" name="__codelineno-0-175"></a>
+<a id="__codelineno-0-176" name="__codelineno-0-176"></a><span class="sd">            ```</span>
+<a id="__codelineno-0-177" name="__codelineno-0-177"></a><span class="sd">        - Black title + tick numbers, outside on the bottom (no box):</span>
+<a id="__codelineno-0-178" name="__codelineno-0-178"></a><span class="sd">            ```python</span>
+<a id="__codelineno-0-179" name="__codelineno-0-179"></a><span class="sd">            &gt;&gt;&gt; from cleopatra.styling.colorbar import ColorBar</span>
+<a id="__codelineno-0-180" name="__codelineno-0-180"></a><span class="sd">            &gt;&gt;&gt; spec = ColorBar(location="bottom", label_color="black", tick_color="black")</span>
+<a id="__codelineno-0-181" name="__codelineno-0-181"></a><span class="sd">            &gt;&gt;&gt; (spec.box, spec.label_color, spec.tick_color)</span>
+<a id="__codelineno-0-182" name="__codelineno-0-182"></a><span class="sd">            (None, 'black', 'black')</span>
+<a id="__codelineno-0-183" name="__codelineno-0-183"></a>
+<a id="__codelineno-0-184" name="__codelineno-0-184"></a><span class="sd">            ```</span>
+<a id="__codelineno-0-185" name="__codelineno-0-185"></a><span class="sd">        - A captioned bar, fully specified through the spec (no loose kwargs):</span>
+<a id="__codelineno-0-186" name="__codelineno-0-186"></a><span class="sd">            ```python</span>
+<a id="__codelineno-0-187" name="__codelineno-0-187"></a><span class="sd">            &gt;&gt;&gt; from cleopatra.styling.colorbar import ColorBar</span>
+<a id="__codelineno-0-188" name="__codelineno-0-188"></a><span class="sd">            &gt;&gt;&gt; spec = ColorBar(location="bottom", label="Rainfall mm/day", length=0.8)</span>
+<a id="__codelineno-0-189" name="__codelineno-0-189"></a><span class="sd">            &gt;&gt;&gt; (spec.label, spec.length)</span>
+<a id="__codelineno-0-190" name="__codelineno-0-190"></a><span class="sd">            ('Rainfall mm/day', 0.8)</span>
+<a id="__codelineno-0-191" name="__codelineno-0-191"></a>
+<a id="__codelineno-0-192" name="__codelineno-0-192"></a><span class="sd">            ```</span>
+<a id="__codelineno-0-193" name="__codelineno-0-193"></a><span class="sd">    """</span>
+<a id="__codelineno-0-194" name="__codelineno-0-194"></a>
+<a id="__codelineno-0-195" name="__codelineno-0-195"></a>    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
+<a id="__codelineno-0-196" name="__codelineno-0-196"></a>        <span class="bp">self</span><span class="p">,</span>
+<a id="__codelineno-0-197" name="__codelineno-0-197"></a>        <span class="o">*</span><span class="p">,</span>
+<a id="__codelineno-0-198" name="__codelineno-0-198"></a>        <span class="n">location</span><span class="p">:</span> <span class="n">Literal</span><span class="p">[</span><span class="s2">"left"</span><span class="p">,</span> <span class="s2">"right"</span><span class="p">,</span> <span class="s2">"top"</span><span class="p">,</span> <span class="s2">"bottom"</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+<a id="__codelineno-0-199" name="__codelineno-0-199"></a>        <span class="n">orientation</span><span class="p">:</span> <span class="n">Literal</span><span class="p">[</span><span class="s2">"vertical"</span><span class="p">,</span> <span class="s2">"horizontal"</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+<a id="__codelineno-0-200" name="__codelineno-0-200"></a>        <span class="n">inside</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
+<a id="__codelineno-0-201" name="__codelineno-0-201"></a>        <span class="n">box</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">|</span> <span class="nb">str</span> <span class="o">|</span> <span class="nb">dict</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+<a id="__codelineno-0-202" name="__codelineno-0-202"></a>        <span class="n">label_color</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+<a id="__codelineno-0-203" name="__codelineno-0-203"></a>        <span class="n">tick_color</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+<a id="__codelineno-0-204" name="__codelineno-0-204"></a>        <span class="n">label</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+<a id="__codelineno-0-205" name="__codelineno-0-205"></a>        <span class="n">length</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+<a id="__codelineno-0-206" name="__codelineno-0-206"></a>        <span class="n">label_size</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+<a id="__codelineno-0-207" name="__codelineno-0-207"></a>        <span class="n">label_rotation</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+<a id="__codelineno-0-208" name="__codelineno-0-208"></a>        <span class="n">label_location</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+<a id="__codelineno-0-209" name="__codelineno-0-209"></a>        <span class="n">ticks_spacing</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+<a id="__codelineno-0-210" name="__codelineno-0-210"></a>    <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<a id="__codelineno-0-211" name="__codelineno-0-211"></a><span class="w">        </span><span class="sd">"""Initialise a `ColorBar`.</span>
+<a id="__codelineno-0-212" name="__codelineno-0-212"></a>
+<a id="__codelineno-0-213" name="__codelineno-0-213"></a><span class="sd">        Args:</span>
+<a id="__codelineno-0-214" name="__codelineno-0-214"></a><span class="sd">            location: Edge to sit on (`"left"`/`"right"`/`"top"`/`"bottom"`),</span>
+<a id="__codelineno-0-215" name="__codelineno-0-215"></a><span class="sd">                or `None` for matplotlib's default placement.</span>
+<a id="__codelineno-0-216" name="__codelineno-0-216"></a><span class="sd">            orientation: Bar orientation (`"vertical"`/`"horizontal"`), or</span>
+<a id="__codelineno-0-217" name="__codelineno-0-217"></a><span class="sd">                `None` to let `location` decide (a vertical bar when neither is</span>
+<a id="__codelineno-0-218" name="__codelineno-0-218"></a><span class="sd">                set). Ignored (with a `UserWarning`) when it disagrees with the</span>
+<a id="__codelineno-0-219" name="__codelineno-0-219"></a><span class="sd">                orientation `location` implies.</span>
+<a id="__codelineno-0-220" name="__codelineno-0-220"></a><span class="sd">            inside: Inset the colorbar inside the frame, by default `False`.</span>
+<a id="__codelineno-0-221" name="__codelineno-0-221"></a><span class="sd">            box: Backing panel for an inside colorbar (`True` / colour / dict),</span>
+<a id="__codelineno-0-222" name="__codelineno-0-222"></a><span class="sd">                or `None` to default it on when `inside` is set.</span>
+<a id="__codelineno-0-223" name="__codelineno-0-223"></a><span class="sd">            label_color: Colour of the scale title / colorbar label (and the</span>
+<a id="__codelineno-0-224" name="__codelineno-0-224"></a><span class="sd">                swatch title for a `style` preset); `None` keeps the default.</span>
+<a id="__codelineno-0-225" name="__codelineno-0-225"></a><span class="sd">            tick_color: Colour of the colorbar's tick numbers; `None` keeps</span>
+<a id="__codelineno-0-226" name="__codelineno-0-226"></a><span class="sd">                matplotlib's default.</span>
+<a id="__codelineno-0-227" name="__codelineno-0-227"></a><span class="sd">            label: Caption text (scale title); `None` keeps the default.</span>
+<a id="__codelineno-0-228" name="__codelineno-0-228"></a><span class="sd">            length: Bar length as a fraction of the axis; `None` keeps the</span>
+<a id="__codelineno-0-229" name="__codelineno-0-229"></a><span class="sd">                default.</span>
+<a id="__codelineno-0-230" name="__codelineno-0-230"></a><span class="sd">            label_size: Caption font size; `None` keeps the default.</span>
+<a id="__codelineno-0-231" name="__codelineno-0-231"></a><span class="sd">            label_rotation: Caption rotation in degrees; `None` leaves</span>
+<a id="__codelineno-0-232" name="__codelineno-0-232"></a><span class="sd">                matplotlib's own label orientation.</span>
+<a id="__codelineno-0-233" name="__codelineno-0-233"></a><span class="sd">            label_location: Caption placement along the bar (distinct from</span>
+<a id="__codelineno-0-234" name="__codelineno-0-234"></a><span class="sd">                `location`, the bar's edge); valid values depend on orientation</span>
+<a id="__codelineno-0-235" name="__codelineno-0-235"></a><span class="sd">                (vertical: top/center/bottom, horizontal: left/center/right);</span>
+<a id="__codelineno-0-236" name="__codelineno-0-236"></a><span class="sd">                `None` keeps the default.</span>
+<a id="__codelineno-0-237" name="__codelineno-0-237"></a><span class="sd">            ticks_spacing: Spacing between the colorbar's ticks; `None` keeps</span>
+<a id="__codelineno-0-238" name="__codelineno-0-238"></a><span class="sd">                the default.</span>
+<a id="__codelineno-0-239" name="__codelineno-0-239"></a><span class="sd">        """</span>
+<a id="__codelineno-0-240" name="__codelineno-0-240"></a>        <span class="n">_validate_orientation</span><span class="p">(</span><span class="n">orientation</span><span class="p">)</span>
+<a id="__codelineno-0-241" name="__codelineno-0-241"></a>        <span class="n">_warn_orientation_conflict</span><span class="p">(</span><span class="n">location</span><span class="p">,</span> <span class="n">orientation</span><span class="p">)</span>
+<a id="__codelineno-0-242" name="__codelineno-0-242"></a>        <span class="n">_validate_label_location</span><span class="p">(</span><span class="n">location</span><span class="p">,</span> <span class="n">orientation</span><span class="p">,</span> <span class="n">label_location</span><span class="p">)</span>
+<a id="__codelineno-0-243" name="__codelineno-0-243"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">location</span> <span class="o">=</span> <span class="n">location</span>
+<a id="__codelineno-0-244" name="__codelineno-0-244"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">orientation</span> <span class="o">=</span> <span class="n">orientation</span>
+<a id="__codelineno-0-245" name="__codelineno-0-245"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">inside</span> <span class="o">=</span> <span class="n">inside</span>
+<a id="__codelineno-0-246" name="__codelineno-0-246"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">box</span> <span class="o">=</span> <span class="kc">True</span> <span class="k">if</span> <span class="p">(</span><span class="n">inside</span> <span class="ow">and</span> <span class="n">box</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">)</span> <span class="k">else</span> <span class="n">box</span>
+<a id="__codelineno-0-247" name="__codelineno-0-247"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">label_color</span> <span class="o">=</span> <span class="n">label_color</span>
+<a id="__codelineno-0-248" name="__codelineno-0-248"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">tick_color</span> <span class="o">=</span> <span class="n">tick_color</span>
+<a id="__codelineno-0-249" name="__codelineno-0-249"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">label</span> <span class="o">=</span> <span class="n">label</span>
+<a id="__codelineno-0-250" name="__codelineno-0-250"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">length</span> <span class="o">=</span> <span class="n">length</span>
+<a id="__codelineno-0-251" name="__codelineno-0-251"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">label_size</span> <span class="o">=</span> <span class="n">label_size</span>
+<a id="__codelineno-0-252" name="__codelineno-0-252"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">label_rotation</span> <span class="o">=</span> <span class="n">label_rotation</span>
+<a id="__codelineno-0-253" name="__codelineno-0-253"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">label_location</span> <span class="o">=</span> <span class="n">label_location</span>
+<a id="__codelineno-0-254" name="__codelineno-0-254"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">ticks_spacing</span> <span class="o">=</span> <span class="n">ticks_spacing</span>
+<a id="__codelineno-0-255" name="__codelineno-0-255"></a>
+<a id="__codelineno-0-256" name="__codelineno-0-256"></a>    <span class="k">def</span><span class="w"> </span><span class="nf">to_options</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+<a id="__codelineno-0-257" name="__codelineno-0-257"></a><span class="w">        </span><span class="sd">"""Map this spec's fields onto the `cbar_*` `default_options` keys.</span>
 <a id="__codelineno-0-258" name="__codelineno-0-258"></a>
-<a id="__codelineno-0-259" name="__codelineno-0-259"></a><span class="sd">                ```</span>
-<a id="__codelineno-0-260" name="__codelineno-0-260"></a><span class="sd">        """</span>
-<a id="__codelineno-0-261" name="__codelineno-0-261"></a>        <span class="n">updates</span> <span class="o">=</span> <span class="p">{</span>
-<a id="__codelineno-0-262" name="__codelineno-0-262"></a>            <span class="s2">"add_colorbar"</span><span class="p">:</span> <span class="kc">True</span><span class="p">,</span>
-<a id="__codelineno-0-263" name="__codelineno-0-263"></a>            <span class="s2">"cbar_location"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">location</span><span class="p">,</span>
-<a id="__codelineno-0-264" name="__codelineno-0-264"></a>            <span class="s2">"cbar_inside"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">inside</span><span class="p">,</span>
-<a id="__codelineno-0-265" name="__codelineno-0-265"></a>            <span class="s2">"cbar_box"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">box</span><span class="p">,</span>
-<a id="__codelineno-0-266" name="__codelineno-0-266"></a>            <span class="s2">"cbar_label_color"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">label_color</span><span class="p">,</span>
-<a id="__codelineno-0-267" name="__codelineno-0-267"></a>            <span class="s2">"cbar_tick_color"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">tick_color</span><span class="p">,</span>
-<a id="__codelineno-0-268" name="__codelineno-0-268"></a>        <span class="p">}</span>
-<a id="__codelineno-0-269" name="__codelineno-0-269"></a>        <span class="n">optional</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span>
-<a id="__codelineno-0-270" name="__codelineno-0-270"></a>            <span class="s2">"cbar_label"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">label</span><span class="p">,</span>
-<a id="__codelineno-0-271" name="__codelineno-0-271"></a>            <span class="s2">"cbar_length"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">length</span><span class="p">,</span>
-<a id="__codelineno-0-272" name="__codelineno-0-272"></a>            <span class="s2">"cbar_label_size"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">label_size</span><span class="p">,</span>
-<a id="__codelineno-0-273" name="__codelineno-0-273"></a>            <span class="s2">"cbar_label_rotation"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">label_rotation</span><span class="p">,</span>
-<a id="__codelineno-0-274" name="__codelineno-0-274"></a>            <span class="s2">"cbar_label_location"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">label_location</span><span class="p">,</span>
-<a id="__codelineno-0-275" name="__codelineno-0-275"></a>            <span class="s2">"cbar_orientation"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">orientation</span><span class="p">,</span>
-<a id="__codelineno-0-276" name="__codelineno-0-276"></a>            <span class="s2">"ticks_spacing"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">ticks_spacing</span><span class="p">,</span>
-<a id="__codelineno-0-277" name="__codelineno-0-277"></a>        <span class="p">}</span>
-<a id="__codelineno-0-278" name="__codelineno-0-278"></a>        <span class="n">updates</span><span class="o">.</span><span class="n">update</span><span class="p">({</span><span class="n">k</span><span class="p">:</span> <span class="n">v</span> <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">optional</span><span class="o">.</span><span class="n">items</span><span class="p">()</span> <span class="k">if</span> <span class="n">v</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">})</span>
-<a id="__codelineno-0-279" name="__codelineno-0-279"></a>        <span class="k">return</span> <span class="n">updates</span>
-<a id="__codelineno-0-280" name="__codelineno-0-280"></a>
-<a id="__codelineno-0-281" name="__codelineno-0-281"></a>    <span class="k">def</span><span class="w"> </span><span class="nf">specifies_placement</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
-<a id="__codelineno-0-282" name="__codelineno-0-282"></a><span class="w">        </span><span class="sd">"""Whether this spec explicitly requests a placement or orientation.</span>
-<a id="__codelineno-0-283" name="__codelineno-0-283"></a>
-<a id="__codelineno-0-284" name="__codelineno-0-284"></a><span class="sd">        `True` when any of `location`, `inside`, or `orientation` is set -- the</span>
-<a id="__codelineno-0-285" name="__codelineno-0-285"></a><span class="sd">        spec asks for a specific colorbar rather than leaving the default. Used</span>
-<a id="__codelineno-0-286" name="__codelineno-0-286"></a><span class="sd">        to decide whether a styled (preset) render should still draw a colorbar.</span>
-<a id="__codelineno-0-287" name="__codelineno-0-287"></a>
-<a id="__codelineno-0-288" name="__codelineno-0-288"></a><span class="sd">        Returns:</span>
-<a id="__codelineno-0-289" name="__codelineno-0-289"></a><span class="sd">            bool: `True` if `location`, `inside`, or `orientation` is set.</span>
-<a id="__codelineno-0-290" name="__codelineno-0-290"></a>
-<a id="__codelineno-0-291" name="__codelineno-0-291"></a><span class="sd">        Examples:</span>
-<a id="__codelineno-0-292" name="__codelineno-0-292"></a><span class="sd">            - A placement edge counts as specified; a bare spec does not:</span>
-<a id="__codelineno-0-293" name="__codelineno-0-293"></a><span class="sd">                ```python</span>
-<a id="__codelineno-0-294" name="__codelineno-0-294"></a><span class="sd">                &gt;&gt;&gt; from cleopatra.styling.colorbar import ColorBar</span>
-<a id="__codelineno-0-295" name="__codelineno-0-295"></a><span class="sd">                &gt;&gt;&gt; ColorBar(location="bottom").specifies_placement()</span>
-<a id="__codelineno-0-296" name="__codelineno-0-296"></a><span class="sd">                True</span>
-<a id="__codelineno-0-297" name="__codelineno-0-297"></a><span class="sd">                &gt;&gt;&gt; ColorBar().specifies_placement()</span>
-<a id="__codelineno-0-298" name="__codelineno-0-298"></a><span class="sd">                False</span>
-<a id="__codelineno-0-299" name="__codelineno-0-299"></a>
-<a id="__codelineno-0-300" name="__codelineno-0-300"></a><span class="sd">                ```</span>
-<a id="__codelineno-0-301" name="__codelineno-0-301"></a><span class="sd">        """</span>
-<a id="__codelineno-0-302" name="__codelineno-0-302"></a>        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">location</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">or</span> <span class="bp">self</span><span class="o">.</span><span class="n">inside</span> <span class="ow">or</span> <span class="bp">self</span><span class="o">.</span><span class="n">orientation</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
+<a id="__codelineno-0-259" name="__codelineno-0-259"></a><span class="sd">        Mirrors the other grouped styling objects' `to_options`: the object</span>
+<a id="__codelineno-0-260" name="__codelineno-0-260"></a><span class="sd">        owns the translation from its own fields to the flat render options</span>
+<a id="__codelineno-0-261" name="__codelineno-0-261"></a><span class="sd">        `create_color_bar` reads. Placement fields are always emitted (so a</span>
+<a id="__codelineno-0-262" name="__codelineno-0-262"></a><span class="sd">        reused glyph's prior placement is overwritten); the caption / sizing /</span>
+<a id="__codelineno-0-263" name="__codelineno-0-263"></a><span class="sd">        orientation / tick-spacing fields are emitted only when set, leaving an</span>
+<a id="__codelineno-0-264" name="__codelineno-0-264"></a><span class="sd">        unset field at the existing default.</span>
+<a id="__codelineno-0-265" name="__codelineno-0-265"></a>
+<a id="__codelineno-0-266" name="__codelineno-0-266"></a><span class="sd">        Returns:</span>
+<a id="__codelineno-0-267" name="__codelineno-0-267"></a><span class="sd">            dict: `default_options` updates for this spec, always including</span>
+<a id="__codelineno-0-268" name="__codelineno-0-268"></a><span class="sd">                `add_colorbar=True`.</span>
+<a id="__codelineno-0-269" name="__codelineno-0-269"></a>
+<a id="__codelineno-0-270" name="__codelineno-0-270"></a><span class="sd">        Examples:</span>
+<a id="__codelineno-0-271" name="__codelineno-0-271"></a><span class="sd">            - Placement maps onto `cbar_*`; unset caption fields are omitted:</span>
+<a id="__codelineno-0-272" name="__codelineno-0-272"></a><span class="sd">                ```python</span>
+<a id="__codelineno-0-273" name="__codelineno-0-273"></a><span class="sd">                &gt;&gt;&gt; from cleopatra.styling.colorbar import ColorBar</span>
+<a id="__codelineno-0-274" name="__codelineno-0-274"></a><span class="sd">                &gt;&gt;&gt; ColorBar(location="left", inside=True).to_options()["cbar_location"]</span>
+<a id="__codelineno-0-275" name="__codelineno-0-275"></a><span class="sd">                'left'</span>
+<a id="__codelineno-0-276" name="__codelineno-0-276"></a><span class="sd">                &gt;&gt;&gt; "cbar_label" in ColorBar(location="right").to_options()</span>
+<a id="__codelineno-0-277" name="__codelineno-0-277"></a><span class="sd">                False</span>
+<a id="__codelineno-0-278" name="__codelineno-0-278"></a>
+<a id="__codelineno-0-279" name="__codelineno-0-279"></a><span class="sd">                ```</span>
+<a id="__codelineno-0-280" name="__codelineno-0-280"></a><span class="sd">        """</span>
+<a id="__codelineno-0-281" name="__codelineno-0-281"></a>        <span class="n">updates</span> <span class="o">=</span> <span class="p">{</span>
+<a id="__codelineno-0-282" name="__codelineno-0-282"></a>            <span class="s2">"add_colorbar"</span><span class="p">:</span> <span class="kc">True</span><span class="p">,</span>
+<a id="__codelineno-0-283" name="__codelineno-0-283"></a>            <span class="s2">"cbar_location"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">location</span><span class="p">,</span>
+<a id="__codelineno-0-284" name="__codelineno-0-284"></a>            <span class="s2">"cbar_inside"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">inside</span><span class="p">,</span>
+<a id="__codelineno-0-285" name="__codelineno-0-285"></a>            <span class="s2">"cbar_box"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">box</span><span class="p">,</span>
+<a id="__codelineno-0-286" name="__codelineno-0-286"></a>            <span class="s2">"cbar_label_color"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">label_color</span><span class="p">,</span>
+<a id="__codelineno-0-287" name="__codelineno-0-287"></a>            <span class="s2">"cbar_tick_color"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">tick_color</span><span class="p">,</span>
+<a id="__codelineno-0-288" name="__codelineno-0-288"></a>        <span class="p">}</span>
+<a id="__codelineno-0-289" name="__codelineno-0-289"></a>        <span class="n">optional</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span>
+<a id="__codelineno-0-290" name="__codelineno-0-290"></a>            <span class="s2">"cbar_label"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">label</span><span class="p">,</span>
+<a id="__codelineno-0-291" name="__codelineno-0-291"></a>            <span class="s2">"cbar_length"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">length</span><span class="p">,</span>
+<a id="__codelineno-0-292" name="__codelineno-0-292"></a>            <span class="s2">"cbar_label_size"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">label_size</span><span class="p">,</span>
+<a id="__codelineno-0-293" name="__codelineno-0-293"></a>            <span class="s2">"cbar_label_rotation"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">label_rotation</span><span class="p">,</span>
+<a id="__codelineno-0-294" name="__codelineno-0-294"></a>            <span class="s2">"cbar_label_location"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">label_location</span><span class="p">,</span>
+<a id="__codelineno-0-295" name="__codelineno-0-295"></a>            <span class="s2">"cbar_orientation"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">orientation</span><span class="p">,</span>
+<a id="__codelineno-0-296" name="__codelineno-0-296"></a>            <span class="s2">"ticks_spacing"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">ticks_spacing</span><span class="p">,</span>
+<a id="__codelineno-0-297" name="__codelineno-0-297"></a>        <span class="p">}</span>
+<a id="__codelineno-0-298" name="__codelineno-0-298"></a>        <span class="n">updates</span><span class="o">.</span><span class="n">update</span><span class="p">({</span><span class="n">k</span><span class="p">:</span> <span class="n">v</span> <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">optional</span><span class="o">.</span><span class="n">items</span><span class="p">()</span> <span class="k">if</span> <span class="n">v</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">})</span>
+<a id="__codelineno-0-299" name="__codelineno-0-299"></a>        <span class="k">return</span> <span class="n">updates</span>
+<a id="__codelineno-0-300" name="__codelineno-0-300"></a>
+<a id="__codelineno-0-301" name="__codelineno-0-301"></a>    <span class="k">def</span><span class="w"> </span><span class="nf">specifies_placement</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+<a id="__codelineno-0-302" name="__codelineno-0-302"></a><span class="w">        </span><span class="sd">"""Whether this spec explicitly requests a placement or orientation.</span>
 <a id="__codelineno-0-303" name="__codelineno-0-303"></a>
-<a id="__codelineno-0-304" name="__codelineno-0-304"></a>    <span class="nd">@classmethod</span>
-<a id="__codelineno-0-305" name="__codelineno-0-305"></a>    <span class="k">def</span><span class="w"> </span><span class="nf">reset_options</span><span class="p">(</span><span class="bp">cls</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
-<a id="__codelineno-0-306" name="__codelineno-0-306"></a><span class="w">        </span><span class="sd">"""`default_options` updates for a default, sticky-clearing colorbar.</span>
+<a id="__codelineno-0-304" name="__codelineno-0-304"></a><span class="sd">        `True` when any of `location`, `inside`, or `orientation` is set -- the</span>
+<a id="__codelineno-0-305" name="__codelineno-0-305"></a><span class="sd">        spec asks for a specific colorbar rather than leaving the default. Used</span>
+<a id="__codelineno-0-306" name="__codelineno-0-306"></a><span class="sd">        to decide whether a styled (preset) render should still draw a colorbar.</span>
 <a id="__codelineno-0-307" name="__codelineno-0-307"></a>
-<a id="__codelineno-0-308" name="__codelineno-0-308"></a><span class="sd">        The dict `colorbar=True` applies: it draws a default bar and resets the</span>
-<a id="__codelineno-0-309" name="__codelineno-0-309"></a><span class="sd">        resettable `cbar_*` family to `STYLE_DEFAULTS`, so a reused glyph does</span>
-<a id="__codelineno-0-310" name="__codelineno-0-310"></a><span class="sd">        not inherit a prior sticky spec's placement or caption. Distinct from</span>
-<a id="__codelineno-0-311" name="__codelineno-0-311"></a><span class="sd">        `to_options`, which maps a *specific* spec's fields and omits unset</span>
-<a id="__codelineno-0-312" name="__codelineno-0-312"></a><span class="sd">        ones; this resets the whole `cbar_*` family to the defaults.</span>
-<a id="__codelineno-0-313" name="__codelineno-0-313"></a><span class="sd">        `ticks_spacing` is deliberately excluded: it is glyph-specific</span>
-<a id="__codelineno-0-314" name="__codelineno-0-314"></a><span class="sd">        (`KDEGlyph`, for one, auto-derives it from the data range when unset),</span>
-<a id="__codelineno-0-315" name="__codelineno-0-315"></a><span class="sd">        so a single shared reset value could not restore each glyph's own</span>
-<a id="__codelineno-0-316" name="__codelineno-0-316"></a><span class="sd">        default -- it is therefore left untouched by `colorbar=True`.</span>
-<a id="__codelineno-0-317" name="__codelineno-0-317"></a>
-<a id="__codelineno-0-318" name="__codelineno-0-318"></a><span class="sd">        Returns:</span>
-<a id="__codelineno-0-319" name="__codelineno-0-319"></a><span class="sd">            dict: `default_options` updates for a default colorbar.</span>
-<a id="__codelineno-0-320" name="__codelineno-0-320"></a>
-<a id="__codelineno-0-321" name="__codelineno-0-321"></a><span class="sd">        Examples:</span>
-<a id="__codelineno-0-322" name="__codelineno-0-322"></a><span class="sd">            - The reset always enables the bar and clears the placement:</span>
-<a id="__codelineno-0-323" name="__codelineno-0-323"></a><span class="sd">                ```python</span>
-<a id="__codelineno-0-324" name="__codelineno-0-324"></a><span class="sd">                &gt;&gt;&gt; from cleopatra.styling.colorbar import ColorBar</span>
-<a id="__codelineno-0-325" name="__codelineno-0-325"></a><span class="sd">                &gt;&gt;&gt; opts = ColorBar.reset_options()</span>
-<a id="__codelineno-0-326" name="__codelineno-0-326"></a><span class="sd">                &gt;&gt;&gt; opts["add_colorbar"]</span>
-<a id="__codelineno-0-327" name="__codelineno-0-327"></a><span class="sd">                True</span>
-<a id="__codelineno-0-328" name="__codelineno-0-328"></a><span class="sd">                &gt;&gt;&gt; opts["cbar_location"] is None</span>
-<a id="__codelineno-0-329" name="__codelineno-0-329"></a><span class="sd">                True</span>
-<a id="__codelineno-0-330" name="__codelineno-0-330"></a>
-<a id="__codelineno-0-331" name="__codelineno-0-331"></a><span class="sd">                ```</span>
-<a id="__codelineno-0-332" name="__codelineno-0-332"></a><span class="sd">        """</span>
-<a id="__codelineno-0-333" name="__codelineno-0-333"></a>        <span class="k">return</span> <span class="p">{</span>
-<a id="__codelineno-0-334" name="__codelineno-0-334"></a>            <span class="s2">"add_colorbar"</span><span class="p">:</span> <span class="kc">True</span><span class="p">,</span>
-<a id="__codelineno-0-335" name="__codelineno-0-335"></a>            <span class="s2">"cbar_location"</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span>
-<a id="__codelineno-0-336" name="__codelineno-0-336"></a>            <span class="s2">"cbar_inside"</span><span class="p">:</span> <span class="kc">False</span><span class="p">,</span>
-<a id="__codelineno-0-337" name="__codelineno-0-337"></a>            <span class="s2">"cbar_box"</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span>
-<a id="__codelineno-0-338" name="__codelineno-0-338"></a>            <span class="s2">"cbar_label_color"</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span>
-<a id="__codelineno-0-339" name="__codelineno-0-339"></a>            <span class="s2">"cbar_tick_color"</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span>
-<a id="__codelineno-0-340" name="__codelineno-0-340"></a>            <span class="s2">"cbar_orientation"</span><span class="p">:</span> <span class="n">STYLE_DEFAULTS</span><span class="p">[</span><span class="s2">"cbar_orientation"</span><span class="p">],</span>
-<a id="__codelineno-0-341" name="__codelineno-0-341"></a>            <span class="s2">"cbar_label"</span><span class="p">:</span> <span class="n">STYLE_DEFAULTS</span><span class="p">[</span><span class="s2">"cbar_label"</span><span class="p">],</span>
-<a id="__codelineno-0-342" name="__codelineno-0-342"></a>            <span class="s2">"cbar_length"</span><span class="p">:</span> <span class="n">STYLE_DEFAULTS</span><span class="p">[</span><span class="s2">"cbar_length"</span><span class="p">],</span>
-<a id="__codelineno-0-343" name="__codelineno-0-343"></a>            <span class="s2">"cbar_label_size"</span><span class="p">:</span> <span class="n">STYLE_DEFAULTS</span><span class="p">[</span><span class="s2">"cbar_label_size"</span><span class="p">],</span>
-<a id="__codelineno-0-344" name="__codelineno-0-344"></a>            <span class="s2">"cbar_label_rotation"</span><span class="p">:</span> <span class="n">STYLE_DEFAULTS</span><span class="p">[</span><span class="s2">"cbar_label_rotation"</span><span class="p">],</span>
-<a id="__codelineno-0-345" name="__codelineno-0-345"></a>            <span class="s2">"cbar_label_location"</span><span class="p">:</span> <span class="n">STYLE_DEFAULTS</span><span class="p">[</span><span class="s2">"cbar_label_location"</span><span class="p">],</span>
-<a id="__codelineno-0-346" name="__codelineno-0-346"></a>        <span class="p">}</span>
-<a id="__codelineno-0-347" name="__codelineno-0-347"></a>
-<a id="__codelineno-0-348" name="__codelineno-0-348"></a>    <span class="nd">@classmethod</span>
-<a id="__codelineno-0-349" name="__codelineno-0-349"></a>    <span class="k">def</span><span class="w"> </span><span class="nf">resolve</span><span class="p">(</span><span class="bp">cls</span><span class="p">,</span> <span class="n">colorbar</span><span class="p">:</span> <span class="s2">"bool | ColorBar | None"</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
-<a id="__codelineno-0-350" name="__codelineno-0-350"></a><span class="w">        </span><span class="sd">"""Translate a `colorbar=` argument into `default_options` updates.</span>
-<a id="__codelineno-0-351" name="__codelineno-0-351"></a>
-<a id="__codelineno-0-352" name="__codelineno-0-352"></a><span class="sd">        Owns the full `None` / `False` / `True` / `ColorBar` dispatch: `None`</span>
-<a id="__codelineno-0-353" name="__codelineno-0-353"></a><span class="sd">        leaves the colorbar options untouched; `False` suppresses the bar;</span>
-<a id="__codelineno-0-354" name="__codelineno-0-354"></a><span class="sd">        `True` resets to a default bar via `reset_options`; a `ColorBar`</span>
-<a id="__codelineno-0-355" name="__codelineno-0-355"></a><span class="sd">        instance maps its fields via `to_options`.</span>
-<a id="__codelineno-0-356" name="__codelineno-0-356"></a>
-<a id="__codelineno-0-357" name="__codelineno-0-357"></a><span class="sd">        Args:</span>
-<a id="__codelineno-0-358" name="__codelineno-0-358"></a><span class="sd">            colorbar: `None`, `False`, `True`, or a `ColorBar` instance.</span>
-<a id="__codelineno-0-359" name="__codelineno-0-359"></a>
-<a id="__codelineno-0-360" name="__codelineno-0-360"></a><span class="sd">        Returns:</span>
-<a id="__codelineno-0-361" name="__codelineno-0-361"></a><span class="sd">            dict: Updates to merge into `default_options` (empty for `None`).</span>
-<a id="__codelineno-0-362" name="__codelineno-0-362"></a>
-<a id="__codelineno-0-363" name="__codelineno-0-363"></a><span class="sd">        Raises:</span>
-<a id="__codelineno-0-364" name="__codelineno-0-364"></a><span class="sd">            TypeError: If `colorbar` is not a bool, `ColorBar`, or `None`.</span>
-<a id="__codelineno-0-365" name="__codelineno-0-365"></a>
-<a id="__codelineno-0-366" name="__codelineno-0-366"></a><span class="sd">        Examples:</span>
-<a id="__codelineno-0-367" name="__codelineno-0-367"></a><span class="sd">            ```python</span>
-<a id="__codelineno-0-368" name="__codelineno-0-368"></a><span class="sd">            &gt;&gt;&gt; from cleopatra.styling.colorbar import ColorBar</span>
-<a id="__codelineno-0-369" name="__codelineno-0-369"></a><span class="sd">            &gt;&gt;&gt; ColorBar.resolve(False)</span>
-<a id="__codelineno-0-370" name="__codelineno-0-370"></a><span class="sd">            {'add_colorbar': False}</span>
-<a id="__codelineno-0-371" name="__codelineno-0-371"></a><span class="sd">            &gt;&gt;&gt; ColorBar.resolve(ColorBar(location="left", inside=True))["cbar_location"]</span>
-<a id="__codelineno-0-372" name="__codelineno-0-372"></a><span class="sd">            'left'</span>
-<a id="__codelineno-0-373" name="__codelineno-0-373"></a><span class="sd">            &gt;&gt;&gt; "cbar_label" in ColorBar.resolve(ColorBar(location="right"))</span>
-<a id="__codelineno-0-374" name="__codelineno-0-374"></a><span class="sd">            False</span>
-<a id="__codelineno-0-375" name="__codelineno-0-375"></a>
-<a id="__codelineno-0-376" name="__codelineno-0-376"></a><span class="sd">            ```</span>
-<a id="__codelineno-0-377" name="__codelineno-0-377"></a><span class="sd">        """</span>
-<a id="__codelineno-0-378" name="__codelineno-0-378"></a>        <span class="k">if</span> <span class="n">colorbar</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-<a id="__codelineno-0-379" name="__codelineno-0-379"></a>            <span class="k">return</span> <span class="p">{}</span>
-<a id="__codelineno-0-380" name="__codelineno-0-380"></a>        <span class="k">if</span> <span class="n">colorbar</span> <span class="ow">is</span> <span class="kc">False</span><span class="p">:</span>
-<a id="__codelineno-0-381" name="__codelineno-0-381"></a>            <span class="k">return</span> <span class="p">{</span><span class="s2">"add_colorbar"</span><span class="p">:</span> <span class="kc">False</span><span class="p">}</span>
-<a id="__codelineno-0-382" name="__codelineno-0-382"></a>        <span class="k">if</span> <span class="n">colorbar</span> <span class="ow">is</span> <span class="kc">True</span><span class="p">:</span>
-<a id="__codelineno-0-383" name="__codelineno-0-383"></a>            <span class="k">return</span> <span class="bp">cls</span><span class="o">.</span><span class="n">reset_options</span><span class="p">()</span>
-<a id="__codelineno-0-384" name="__codelineno-0-384"></a>        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">colorbar</span><span class="p">,</span> <span class="bp">cls</span><span class="p">):</span>
-<a id="__codelineno-0-385" name="__codelineno-0-385"></a>            <span class="k">return</span> <span class="n">colorbar</span><span class="o">.</span><span class="n">to_options</span><span class="p">()</span>
-<a id="__codelineno-0-386" name="__codelineno-0-386"></a>        <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span>
-<a id="__codelineno-0-387" name="__codelineno-0-387"></a>            <span class="sa">f</span><span class="s2">"colorbar must be a bool, ColorBar, or None, got </span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="n">colorbar</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s2">."</span>
-<a id="__codelineno-0-388" name="__codelineno-0-388"></a>        <span class="p">)</span>
+<a id="__codelineno-0-308" name="__codelineno-0-308"></a><span class="sd">        Returns:</span>
+<a id="__codelineno-0-309" name="__codelineno-0-309"></a><span class="sd">            bool: `True` if `location`, `inside`, or `orientation` is set.</span>
+<a id="__codelineno-0-310" name="__codelineno-0-310"></a>
+<a id="__codelineno-0-311" name="__codelineno-0-311"></a><span class="sd">        Examples:</span>
+<a id="__codelineno-0-312" name="__codelineno-0-312"></a><span class="sd">            - A placement edge counts as specified; a bare spec does not:</span>
+<a id="__codelineno-0-313" name="__codelineno-0-313"></a><span class="sd">                ```python</span>
+<a id="__codelineno-0-314" name="__codelineno-0-314"></a><span class="sd">                &gt;&gt;&gt; from cleopatra.styling.colorbar import ColorBar</span>
+<a id="__codelineno-0-315" name="__codelineno-0-315"></a><span class="sd">                &gt;&gt;&gt; ColorBar(location="bottom").specifies_placement()</span>
+<a id="__codelineno-0-316" name="__codelineno-0-316"></a><span class="sd">                True</span>
+<a id="__codelineno-0-317" name="__codelineno-0-317"></a><span class="sd">                &gt;&gt;&gt; ColorBar().specifies_placement()</span>
+<a id="__codelineno-0-318" name="__codelineno-0-318"></a><span class="sd">                False</span>
+<a id="__codelineno-0-319" name="__codelineno-0-319"></a>
+<a id="__codelineno-0-320" name="__codelineno-0-320"></a><span class="sd">                ```</span>
+<a id="__codelineno-0-321" name="__codelineno-0-321"></a><span class="sd">        """</span>
+<a id="__codelineno-0-322" name="__codelineno-0-322"></a>        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">location</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">or</span> <span class="bp">self</span><span class="o">.</span><span class="n">inside</span> <span class="ow">or</span> <span class="bp">self</span><span class="o">.</span><span class="n">orientation</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
+<a id="__codelineno-0-323" name="__codelineno-0-323"></a>
+<a id="__codelineno-0-324" name="__codelineno-0-324"></a>    <span class="nd">@classmethod</span>
+<a id="__codelineno-0-325" name="__codelineno-0-325"></a>    <span class="k">def</span><span class="w"> </span><span class="nf">reset_options</span><span class="p">(</span><span class="bp">cls</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+<a id="__codelineno-0-326" name="__codelineno-0-326"></a><span class="w">        </span><span class="sd">"""`default_options` updates for a default, sticky-clearing colorbar.</span>
+<a id="__codelineno-0-327" name="__codelineno-0-327"></a>
+<a id="__codelineno-0-328" name="__codelineno-0-328"></a><span class="sd">        The dict `colorbar=True` applies: it draws a default bar and resets the</span>
+<a id="__codelineno-0-329" name="__codelineno-0-329"></a><span class="sd">        resettable `cbar_*` family to `STYLE_DEFAULTS`, so a reused glyph does</span>
+<a id="__codelineno-0-330" name="__codelineno-0-330"></a><span class="sd">        not inherit a prior sticky spec's placement or caption. Distinct from</span>
+<a id="__codelineno-0-331" name="__codelineno-0-331"></a><span class="sd">        `to_options`, which maps a *specific* spec's fields and omits unset</span>
+<a id="__codelineno-0-332" name="__codelineno-0-332"></a><span class="sd">        ones; this resets the whole `cbar_*` family to the defaults.</span>
+<a id="__codelineno-0-333" name="__codelineno-0-333"></a><span class="sd">        `ticks_spacing` is deliberately excluded: it is glyph-specific</span>
+<a id="__codelineno-0-334" name="__codelineno-0-334"></a><span class="sd">        (`KDEGlyph`, for one, auto-derives it from the data range when unset),</span>
+<a id="__codelineno-0-335" name="__codelineno-0-335"></a><span class="sd">        so a single shared reset value could not restore each glyph's own</span>
+<a id="__codelineno-0-336" name="__codelineno-0-336"></a><span class="sd">        default -- it is therefore left untouched by `colorbar=True`.</span>
+<a id="__codelineno-0-337" name="__codelineno-0-337"></a>
+<a id="__codelineno-0-338" name="__codelineno-0-338"></a><span class="sd">        Returns:</span>
+<a id="__codelineno-0-339" name="__codelineno-0-339"></a><span class="sd">            dict: `default_options` updates for a default colorbar.</span>
+<a id="__codelineno-0-340" name="__codelineno-0-340"></a>
+<a id="__codelineno-0-341" name="__codelineno-0-341"></a><span class="sd">        Examples:</span>
+<a id="__codelineno-0-342" name="__codelineno-0-342"></a><span class="sd">            - The reset always enables the bar and clears the placement:</span>
+<a id="__codelineno-0-343" name="__codelineno-0-343"></a><span class="sd">                ```python</span>
+<a id="__codelineno-0-344" name="__codelineno-0-344"></a><span class="sd">                &gt;&gt;&gt; from cleopatra.styling.colorbar import ColorBar</span>
+<a id="__codelineno-0-345" name="__codelineno-0-345"></a><span class="sd">                &gt;&gt;&gt; opts = ColorBar.reset_options()</span>
+<a id="__codelineno-0-346" name="__codelineno-0-346"></a><span class="sd">                &gt;&gt;&gt; opts["add_colorbar"]</span>
+<a id="__codelineno-0-347" name="__codelineno-0-347"></a><span class="sd">                True</span>
+<a id="__codelineno-0-348" name="__codelineno-0-348"></a><span class="sd">                &gt;&gt;&gt; opts["cbar_location"] is None</span>
+<a id="__codelineno-0-349" name="__codelineno-0-349"></a><span class="sd">                True</span>
+<a id="__codelineno-0-350" name="__codelineno-0-350"></a>
+<a id="__codelineno-0-351" name="__codelineno-0-351"></a><span class="sd">                ```</span>
+<a id="__codelineno-0-352" name="__codelineno-0-352"></a><span class="sd">        """</span>
+<a id="__codelineno-0-353" name="__codelineno-0-353"></a>        <span class="k">return</span> <span class="p">{</span>
+<a id="__codelineno-0-354" name="__codelineno-0-354"></a>            <span class="s2">"add_colorbar"</span><span class="p">:</span> <span class="kc">True</span><span class="p">,</span>
+<a id="__codelineno-0-355" name="__codelineno-0-355"></a>            <span class="s2">"cbar_location"</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span>
+<a id="__codelineno-0-356" name="__codelineno-0-356"></a>            <span class="s2">"cbar_inside"</span><span class="p">:</span> <span class="kc">False</span><span class="p">,</span>
+<a id="__codelineno-0-357" name="__codelineno-0-357"></a>            <span class="s2">"cbar_box"</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span>
+<a id="__codelineno-0-358" name="__codelineno-0-358"></a>            <span class="s2">"cbar_label_color"</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span>
+<a id="__codelineno-0-359" name="__codelineno-0-359"></a>            <span class="s2">"cbar_tick_color"</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span>
+<a id="__codelineno-0-360" name="__codelineno-0-360"></a>            <span class="s2">"cbar_orientation"</span><span class="p">:</span> <span class="n">STYLE_DEFAULTS</span><span class="p">[</span><span class="s2">"cbar_orientation"</span><span class="p">],</span>
+<a id="__codelineno-0-361" name="__codelineno-0-361"></a>            <span class="s2">"cbar_label"</span><span class="p">:</span> <span class="n">STYLE_DEFAULTS</span><span class="p">[</span><span class="s2">"cbar_label"</span><span class="p">],</span>
+<a id="__codelineno-0-362" name="__codelineno-0-362"></a>            <span class="s2">"cbar_length"</span><span class="p">:</span> <span class="n">STYLE_DEFAULTS</span><span class="p">[</span><span class="s2">"cbar_length"</span><span class="p">],</span>
+<a id="__codelineno-0-363" name="__codelineno-0-363"></a>            <span class="s2">"cbar_label_size"</span><span class="p">:</span> <span class="n">STYLE_DEFAULTS</span><span class="p">[</span><span class="s2">"cbar_label_size"</span><span class="p">],</span>
+<a id="__codelineno-0-364" name="__codelineno-0-364"></a>            <span class="s2">"cbar_label_rotation"</span><span class="p">:</span> <span class="n">STYLE_DEFAULTS</span><span class="p">[</span><span class="s2">"cbar_label_rotation"</span><span class="p">],</span>
+<a id="__codelineno-0-365" name="__codelineno-0-365"></a>            <span class="s2">"cbar_label_location"</span><span class="p">:</span> <span class="n">STYLE_DEFAULTS</span><span class="p">[</span><span class="s2">"cbar_label_location"</span><span class="p">],</span>
+<a id="__codelineno-0-366" name="__codelineno-0-366"></a>        <span class="p">}</span>
+<a id="__codelineno-0-367" name="__codelineno-0-367"></a>
+<a id="__codelineno-0-368" name="__codelineno-0-368"></a>    <span class="nd">@classmethod</span>
+<a id="__codelineno-0-369" name="__codelineno-0-369"></a>    <span class="k">def</span><span class="w"> </span><span class="nf">resolve</span><span class="p">(</span><span class="bp">cls</span><span class="p">,</span> <span class="n">colorbar</span><span class="p">:</span> <span class="s2">"bool | ColorBar | None"</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+<a id="__codelineno-0-370" name="__codelineno-0-370"></a><span class="w">        </span><span class="sd">"""Translate a `colorbar=` argument into `default_options` updates.</span>
+<a id="__codelineno-0-371" name="__codelineno-0-371"></a>
+<a id="__codelineno-0-372" name="__codelineno-0-372"></a><span class="sd">        Owns the full `None` / `False` / `True` / `ColorBar` dispatch: `None`</span>
+<a id="__codelineno-0-373" name="__codelineno-0-373"></a><span class="sd">        leaves the colorbar options untouched; `False` suppresses the bar;</span>
+<a id="__codelineno-0-374" name="__codelineno-0-374"></a><span class="sd">        `True` resets to a default bar via `reset_options`; a `ColorBar`</span>
+<a id="__codelineno-0-375" name="__codelineno-0-375"></a><span class="sd">        instance maps its fields via `to_options`.</span>
+<a id="__codelineno-0-376" name="__codelineno-0-376"></a>
+<a id="__codelineno-0-377" name="__codelineno-0-377"></a><span class="sd">        Args:</span>
+<a id="__codelineno-0-378" name="__codelineno-0-378"></a><span class="sd">            colorbar: `None`, `False`, `True`, or a `ColorBar` instance.</span>
+<a id="__codelineno-0-379" name="__codelineno-0-379"></a>
+<a id="__codelineno-0-380" name="__codelineno-0-380"></a><span class="sd">        Returns:</span>
+<a id="__codelineno-0-381" name="__codelineno-0-381"></a><span class="sd">            dict: Updates to merge into `default_options` (empty for `None`).</span>
+<a id="__codelineno-0-382" name="__codelineno-0-382"></a>
+<a id="__codelineno-0-383" name="__codelineno-0-383"></a><span class="sd">        Raises:</span>
+<a id="__codelineno-0-384" name="__codelineno-0-384"></a><span class="sd">            TypeError: If `colorbar` is not a bool, `ColorBar`, or `None`.</span>
+<a id="__codelineno-0-385" name="__codelineno-0-385"></a>
+<a id="__codelineno-0-386" name="__codelineno-0-386"></a><span class="sd">        Examples:</span>
+<a id="__codelineno-0-387" name="__codelineno-0-387"></a><span class="sd">            ```python</span>
+<a id="__codelineno-0-388" name="__codelineno-0-388"></a><span class="sd">            &gt;&gt;&gt; from cleopatra.styling.colorbar import ColorBar</span>
+<a id="__codelineno-0-389" name="__codelineno-0-389"></a><span class="sd">            &gt;&gt;&gt; ColorBar.resolve(False)</span>
+<a id="__codelineno-0-390" name="__codelineno-0-390"></a><span class="sd">            {'add_colorbar': False}</span>
+<a id="__codelineno-0-391" name="__codelineno-0-391"></a><span class="sd">            &gt;&gt;&gt; ColorBar.resolve(ColorBar(location="left", inside=True))["cbar_location"]</span>
+<a id="__codelineno-0-392" name="__codelineno-0-392"></a><span class="sd">            'left'</span>
+<a id="__codelineno-0-393" name="__codelineno-0-393"></a><span class="sd">            &gt;&gt;&gt; "cbar_label" in ColorBar.resolve(ColorBar(location="right"))</span>
+<a id="__codelineno-0-394" name="__codelineno-0-394"></a><span class="sd">            False</span>
+<a id="__codelineno-0-395" name="__codelineno-0-395"></a>
+<a id="__codelineno-0-396" name="__codelineno-0-396"></a><span class="sd">            ```</span>
+<a id="__codelineno-0-397" name="__codelineno-0-397"></a><span class="sd">        """</span>
+<a id="__codelineno-0-398" name="__codelineno-0-398"></a>        <span class="k">if</span> <span class="n">colorbar</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+<a id="__codelineno-0-399" name="__codelineno-0-399"></a>            <span class="k">return</span> <span class="p">{}</span>
+<a id="__codelineno-0-400" name="__codelineno-0-400"></a>        <span class="k">if</span> <span class="n">colorbar</span> <span class="ow">is</span> <span class="kc">False</span><span class="p">:</span>
+<a id="__codelineno-0-401" name="__codelineno-0-401"></a>            <span class="k">return</span> <span class="p">{</span><span class="s2">"add_colorbar"</span><span class="p">:</span> <span class="kc">False</span><span class="p">}</span>
+<a id="__codelineno-0-402" name="__codelineno-0-402"></a>        <span class="k">if</span> <span class="n">colorbar</span> <span class="ow">is</span> <span class="kc">True</span><span class="p">:</span>
+<a id="__codelineno-0-403" name="__codelineno-0-403"></a>            <span class="k">return</span> <span class="bp">cls</span><span class="o">.</span><span class="n">reset_options</span><span class="p">()</span>
+<a id="__codelineno-0-404" name="__codelineno-0-404"></a>        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">colorbar</span><span class="p">,</span> <span class="bp">cls</span><span class="p">):</span>
+<a id="__codelineno-0-405" name="__codelineno-0-405"></a>            <span class="k">return</span> <span class="n">colorbar</span><span class="o">.</span><span class="n">to_options</span><span class="p">()</span>
+<a id="__codelineno-0-406" name="__codelineno-0-406"></a>        <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span>
+<a id="__codelineno-0-407" name="__codelineno-0-407"></a>            <span class="sa">f</span><span class="s2">"colorbar must be a bool, ColorBar, or None, got </span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="n">colorbar</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s2">."</span>
+<a id="__codelineno-0-408" name="__codelineno-0-408"></a>        <span class="p">)</span>
 </code></pre></div></td></tr></table></div>
               </details>
 
@@ -9277,27 +9307,7 @@ the default.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/cleopatra/styling/colorbar.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-175">175</a></span>
-<span class="normal"><a href="#__codelineno-0-176">176</a></span>
-<span class="normal"><a href="#__codelineno-0-177">177</a></span>
-<span class="normal"><a href="#__codelineno-0-178">178</a></span>
-<span class="normal"><a href="#__codelineno-0-179">179</a></span>
-<span class="normal"><a href="#__codelineno-0-180">180</a></span>
-<span class="normal"><a href="#__codelineno-0-181">181</a></span>
-<span class="normal"><a href="#__codelineno-0-182">182</a></span>
-<span class="normal"><a href="#__codelineno-0-183">183</a></span>
-<span class="normal"><a href="#__codelineno-0-184">184</a></span>
-<span class="normal"><a href="#__codelineno-0-185">185</a></span>
-<span class="normal"><a href="#__codelineno-0-186">186</a></span>
-<span class="normal"><a href="#__codelineno-0-187">187</a></span>
-<span class="normal"><a href="#__codelineno-0-188">188</a></span>
-<span class="normal"><a href="#__codelineno-0-189">189</a></span>
-<span class="normal"><a href="#__codelineno-0-190">190</a></span>
-<span class="normal"><a href="#__codelineno-0-191">191</a></span>
-<span class="normal"><a href="#__codelineno-0-192">192</a></span>
-<span class="normal"><a href="#__codelineno-0-193">193</a></span>
-<span class="normal"><a href="#__codelineno-0-194">194</a></span>
-<span class="normal"><a href="#__codelineno-0-195">195</a></span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-195">195</a></span>
 <span class="normal"><a href="#__codelineno-0-196">196</a></span>
 <span class="normal"><a href="#__codelineno-0-197">197</a></span>
 <span class="normal"><a href="#__codelineno-0-198">198</a></span>
@@ -9336,66 +9346,86 @@ the default.</p>
 <span class="normal"><a href="#__codelineno-0-231">231</a></span>
 <span class="normal"><a href="#__codelineno-0-232">232</a></span>
 <span class="normal"><a href="#__codelineno-0-233">233</a></span>
-<span class="normal"><a href="#__codelineno-0-234">234</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="__codelineno-0-175" name="__codelineno-0-175"></a><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
-<a id="__codelineno-0-176" name="__codelineno-0-176"></a>    <span class="bp">self</span><span class="p">,</span>
-<a id="__codelineno-0-177" name="__codelineno-0-177"></a>    <span class="o">*</span><span class="p">,</span>
-<a id="__codelineno-0-178" name="__codelineno-0-178"></a>    <span class="n">location</span><span class="p">:</span> <span class="n">Literal</span><span class="p">[</span><span class="s2">"left"</span><span class="p">,</span> <span class="s2">"right"</span><span class="p">,</span> <span class="s2">"top"</span><span class="p">,</span> <span class="s2">"bottom"</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-<a id="__codelineno-0-179" name="__codelineno-0-179"></a>    <span class="n">orientation</span><span class="p">:</span> <span class="n">Literal</span><span class="p">[</span><span class="s2">"vertical"</span><span class="p">,</span> <span class="s2">"horizontal"</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-<a id="__codelineno-0-180" name="__codelineno-0-180"></a>    <span class="n">inside</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
-<a id="__codelineno-0-181" name="__codelineno-0-181"></a>    <span class="n">box</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">|</span> <span class="nb">str</span> <span class="o">|</span> <span class="nb">dict</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-<a id="__codelineno-0-182" name="__codelineno-0-182"></a>    <span class="n">label_color</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-<a id="__codelineno-0-183" name="__codelineno-0-183"></a>    <span class="n">tick_color</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-<a id="__codelineno-0-184" name="__codelineno-0-184"></a>    <span class="n">label</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-<a id="__codelineno-0-185" name="__codelineno-0-185"></a>    <span class="n">length</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-<a id="__codelineno-0-186" name="__codelineno-0-186"></a>    <span class="n">label_size</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-<a id="__codelineno-0-187" name="__codelineno-0-187"></a>    <span class="n">label_rotation</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-<a id="__codelineno-0-188" name="__codelineno-0-188"></a>    <span class="n">label_location</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-<a id="__codelineno-0-189" name="__codelineno-0-189"></a>    <span class="n">ticks_spacing</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-<a id="__codelineno-0-190" name="__codelineno-0-190"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<a id="__codelineno-0-191" name="__codelineno-0-191"></a><span class="w">    </span><span class="sd">"""Initialise a `ColorBar`.</span>
-<a id="__codelineno-0-192" name="__codelineno-0-192"></a>
-<a id="__codelineno-0-193" name="__codelineno-0-193"></a><span class="sd">    Args:</span>
-<a id="__codelineno-0-194" name="__codelineno-0-194"></a><span class="sd">        location: Edge to sit on (`"left"`/`"right"`/`"top"`/`"bottom"`),</span>
-<a id="__codelineno-0-195" name="__codelineno-0-195"></a><span class="sd">            or `None` for matplotlib's default placement.</span>
-<a id="__codelineno-0-196" name="__codelineno-0-196"></a><span class="sd">        orientation: Bar orientation (`"vertical"`/`"horizontal"`), or</span>
-<a id="__codelineno-0-197" name="__codelineno-0-197"></a><span class="sd">            `None` to let `location` decide (a vertical bar when neither is</span>
-<a id="__codelineno-0-198" name="__codelineno-0-198"></a><span class="sd">            set). Ignored (with a `UserWarning`) when it disagrees with the</span>
-<a id="__codelineno-0-199" name="__codelineno-0-199"></a><span class="sd">            orientation `location` implies.</span>
-<a id="__codelineno-0-200" name="__codelineno-0-200"></a><span class="sd">        inside: Inset the colorbar inside the frame, by default `False`.</span>
-<a id="__codelineno-0-201" name="__codelineno-0-201"></a><span class="sd">        box: Backing panel for an inside colorbar (`True` / colour / dict),</span>
-<a id="__codelineno-0-202" name="__codelineno-0-202"></a><span class="sd">            or `None` to default it on when `inside` is set.</span>
-<a id="__codelineno-0-203" name="__codelineno-0-203"></a><span class="sd">        label_color: Colour of the scale title / colorbar label (and the</span>
-<a id="__codelineno-0-204" name="__codelineno-0-204"></a><span class="sd">            swatch title for a `style` preset); `None` keeps the default.</span>
-<a id="__codelineno-0-205" name="__codelineno-0-205"></a><span class="sd">        tick_color: Colour of the colorbar's tick numbers; `None` keeps</span>
-<a id="__codelineno-0-206" name="__codelineno-0-206"></a><span class="sd">            matplotlib's default.</span>
-<a id="__codelineno-0-207" name="__codelineno-0-207"></a><span class="sd">        label: Caption text (scale title); `None` keeps the default.</span>
-<a id="__codelineno-0-208" name="__codelineno-0-208"></a><span class="sd">        length: Bar length as a fraction of the axis; `None` keeps the</span>
-<a id="__codelineno-0-209" name="__codelineno-0-209"></a><span class="sd">            default.</span>
-<a id="__codelineno-0-210" name="__codelineno-0-210"></a><span class="sd">        label_size: Caption font size; `None` keeps the default.</span>
-<a id="__codelineno-0-211" name="__codelineno-0-211"></a><span class="sd">        label_rotation: Caption rotation in degrees; `None` leaves</span>
-<a id="__codelineno-0-212" name="__codelineno-0-212"></a><span class="sd">            matplotlib's own label orientation.</span>
-<a id="__codelineno-0-213" name="__codelineno-0-213"></a><span class="sd">        label_location: Caption placement along the bar (distinct from</span>
-<a id="__codelineno-0-214" name="__codelineno-0-214"></a><span class="sd">            `location`, the bar's edge); valid values depend on orientation</span>
-<a id="__codelineno-0-215" name="__codelineno-0-215"></a><span class="sd">            (vertical: top/center/bottom, horizontal: left/center/right);</span>
-<a id="__codelineno-0-216" name="__codelineno-0-216"></a><span class="sd">            `None` keeps the default.</span>
-<a id="__codelineno-0-217" name="__codelineno-0-217"></a><span class="sd">        ticks_spacing: Spacing between the colorbar's ticks; `None` keeps</span>
-<a id="__codelineno-0-218" name="__codelineno-0-218"></a><span class="sd">            the default.</span>
-<a id="__codelineno-0-219" name="__codelineno-0-219"></a><span class="sd">    """</span>
-<a id="__codelineno-0-220" name="__codelineno-0-220"></a>    <span class="n">_validate_orientation</span><span class="p">(</span><span class="n">orientation</span><span class="p">)</span>
-<a id="__codelineno-0-221" name="__codelineno-0-221"></a>    <span class="n">_warn_orientation_conflict</span><span class="p">(</span><span class="n">location</span><span class="p">,</span> <span class="n">orientation</span><span class="p">)</span>
-<a id="__codelineno-0-222" name="__codelineno-0-222"></a>    <span class="n">_validate_label_location</span><span class="p">(</span><span class="n">location</span><span class="p">,</span> <span class="n">orientation</span><span class="p">,</span> <span class="n">label_location</span><span class="p">)</span>
-<a id="__codelineno-0-223" name="__codelineno-0-223"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">location</span> <span class="o">=</span> <span class="n">location</span>
-<a id="__codelineno-0-224" name="__codelineno-0-224"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">orientation</span> <span class="o">=</span> <span class="n">orientation</span>
-<a id="__codelineno-0-225" name="__codelineno-0-225"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">inside</span> <span class="o">=</span> <span class="n">inside</span>
-<a id="__codelineno-0-226" name="__codelineno-0-226"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">box</span> <span class="o">=</span> <span class="kc">True</span> <span class="k">if</span> <span class="p">(</span><span class="n">inside</span> <span class="ow">and</span> <span class="n">box</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">)</span> <span class="k">else</span> <span class="n">box</span>
-<a id="__codelineno-0-227" name="__codelineno-0-227"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">label_color</span> <span class="o">=</span> <span class="n">label_color</span>
-<a id="__codelineno-0-228" name="__codelineno-0-228"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">tick_color</span> <span class="o">=</span> <span class="n">tick_color</span>
-<a id="__codelineno-0-229" name="__codelineno-0-229"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">label</span> <span class="o">=</span> <span class="n">label</span>
-<a id="__codelineno-0-230" name="__codelineno-0-230"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">length</span> <span class="o">=</span> <span class="n">length</span>
-<a id="__codelineno-0-231" name="__codelineno-0-231"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">label_size</span> <span class="o">=</span> <span class="n">label_size</span>
-<a id="__codelineno-0-232" name="__codelineno-0-232"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">label_rotation</span> <span class="o">=</span> <span class="n">label_rotation</span>
-<a id="__codelineno-0-233" name="__codelineno-0-233"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">label_location</span> <span class="o">=</span> <span class="n">label_location</span>
-<a id="__codelineno-0-234" name="__codelineno-0-234"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">ticks_spacing</span> <span class="o">=</span> <span class="n">ticks_spacing</span>
+<span class="normal"><a href="#__codelineno-0-234">234</a></span>
+<span class="normal"><a href="#__codelineno-0-235">235</a></span>
+<span class="normal"><a href="#__codelineno-0-236">236</a></span>
+<span class="normal"><a href="#__codelineno-0-237">237</a></span>
+<span class="normal"><a href="#__codelineno-0-238">238</a></span>
+<span class="normal"><a href="#__codelineno-0-239">239</a></span>
+<span class="normal"><a href="#__codelineno-0-240">240</a></span>
+<span class="normal"><a href="#__codelineno-0-241">241</a></span>
+<span class="normal"><a href="#__codelineno-0-242">242</a></span>
+<span class="normal"><a href="#__codelineno-0-243">243</a></span>
+<span class="normal"><a href="#__codelineno-0-244">244</a></span>
+<span class="normal"><a href="#__codelineno-0-245">245</a></span>
+<span class="normal"><a href="#__codelineno-0-246">246</a></span>
+<span class="normal"><a href="#__codelineno-0-247">247</a></span>
+<span class="normal"><a href="#__codelineno-0-248">248</a></span>
+<span class="normal"><a href="#__codelineno-0-249">249</a></span>
+<span class="normal"><a href="#__codelineno-0-250">250</a></span>
+<span class="normal"><a href="#__codelineno-0-251">251</a></span>
+<span class="normal"><a href="#__codelineno-0-252">252</a></span>
+<span class="normal"><a href="#__codelineno-0-253">253</a></span>
+<span class="normal"><a href="#__codelineno-0-254">254</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="__codelineno-0-195" name="__codelineno-0-195"></a><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
+<a id="__codelineno-0-196" name="__codelineno-0-196"></a>    <span class="bp">self</span><span class="p">,</span>
+<a id="__codelineno-0-197" name="__codelineno-0-197"></a>    <span class="o">*</span><span class="p">,</span>
+<a id="__codelineno-0-198" name="__codelineno-0-198"></a>    <span class="n">location</span><span class="p">:</span> <span class="n">Literal</span><span class="p">[</span><span class="s2">"left"</span><span class="p">,</span> <span class="s2">"right"</span><span class="p">,</span> <span class="s2">"top"</span><span class="p">,</span> <span class="s2">"bottom"</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+<a id="__codelineno-0-199" name="__codelineno-0-199"></a>    <span class="n">orientation</span><span class="p">:</span> <span class="n">Literal</span><span class="p">[</span><span class="s2">"vertical"</span><span class="p">,</span> <span class="s2">"horizontal"</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+<a id="__codelineno-0-200" name="__codelineno-0-200"></a>    <span class="n">inside</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
+<a id="__codelineno-0-201" name="__codelineno-0-201"></a>    <span class="n">box</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">|</span> <span class="nb">str</span> <span class="o">|</span> <span class="nb">dict</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+<a id="__codelineno-0-202" name="__codelineno-0-202"></a>    <span class="n">label_color</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+<a id="__codelineno-0-203" name="__codelineno-0-203"></a>    <span class="n">tick_color</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+<a id="__codelineno-0-204" name="__codelineno-0-204"></a>    <span class="n">label</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+<a id="__codelineno-0-205" name="__codelineno-0-205"></a>    <span class="n">length</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+<a id="__codelineno-0-206" name="__codelineno-0-206"></a>    <span class="n">label_size</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+<a id="__codelineno-0-207" name="__codelineno-0-207"></a>    <span class="n">label_rotation</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+<a id="__codelineno-0-208" name="__codelineno-0-208"></a>    <span class="n">label_location</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+<a id="__codelineno-0-209" name="__codelineno-0-209"></a>    <span class="n">ticks_spacing</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+<a id="__codelineno-0-210" name="__codelineno-0-210"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<a id="__codelineno-0-211" name="__codelineno-0-211"></a><span class="w">    </span><span class="sd">"""Initialise a `ColorBar`.</span>
+<a id="__codelineno-0-212" name="__codelineno-0-212"></a>
+<a id="__codelineno-0-213" name="__codelineno-0-213"></a><span class="sd">    Args:</span>
+<a id="__codelineno-0-214" name="__codelineno-0-214"></a><span class="sd">        location: Edge to sit on (`"left"`/`"right"`/`"top"`/`"bottom"`),</span>
+<a id="__codelineno-0-215" name="__codelineno-0-215"></a><span class="sd">            or `None` for matplotlib's default placement.</span>
+<a id="__codelineno-0-216" name="__codelineno-0-216"></a><span class="sd">        orientation: Bar orientation (`"vertical"`/`"horizontal"`), or</span>
+<a id="__codelineno-0-217" name="__codelineno-0-217"></a><span class="sd">            `None` to let `location` decide (a vertical bar when neither is</span>
+<a id="__codelineno-0-218" name="__codelineno-0-218"></a><span class="sd">            set). Ignored (with a `UserWarning`) when it disagrees with the</span>
+<a id="__codelineno-0-219" name="__codelineno-0-219"></a><span class="sd">            orientation `location` implies.</span>
+<a id="__codelineno-0-220" name="__codelineno-0-220"></a><span class="sd">        inside: Inset the colorbar inside the frame, by default `False`.</span>
+<a id="__codelineno-0-221" name="__codelineno-0-221"></a><span class="sd">        box: Backing panel for an inside colorbar (`True` / colour / dict),</span>
+<a id="__codelineno-0-222" name="__codelineno-0-222"></a><span class="sd">            or `None` to default it on when `inside` is set.</span>
+<a id="__codelineno-0-223" name="__codelineno-0-223"></a><span class="sd">        label_color: Colour of the scale title / colorbar label (and the</span>
+<a id="__codelineno-0-224" name="__codelineno-0-224"></a><span class="sd">            swatch title for a `style` preset); `None` keeps the default.</span>
+<a id="__codelineno-0-225" name="__codelineno-0-225"></a><span class="sd">        tick_color: Colour of the colorbar's tick numbers; `None` keeps</span>
+<a id="__codelineno-0-226" name="__codelineno-0-226"></a><span class="sd">            matplotlib's default.</span>
+<a id="__codelineno-0-227" name="__codelineno-0-227"></a><span class="sd">        label: Caption text (scale title); `None` keeps the default.</span>
+<a id="__codelineno-0-228" name="__codelineno-0-228"></a><span class="sd">        length: Bar length as a fraction of the axis; `None` keeps the</span>
+<a id="__codelineno-0-229" name="__codelineno-0-229"></a><span class="sd">            default.</span>
+<a id="__codelineno-0-230" name="__codelineno-0-230"></a><span class="sd">        label_size: Caption font size; `None` keeps the default.</span>
+<a id="__codelineno-0-231" name="__codelineno-0-231"></a><span class="sd">        label_rotation: Caption rotation in degrees; `None` leaves</span>
+<a id="__codelineno-0-232" name="__codelineno-0-232"></a><span class="sd">            matplotlib's own label orientation.</span>
+<a id="__codelineno-0-233" name="__codelineno-0-233"></a><span class="sd">        label_location: Caption placement along the bar (distinct from</span>
+<a id="__codelineno-0-234" name="__codelineno-0-234"></a><span class="sd">            `location`, the bar's edge); valid values depend on orientation</span>
+<a id="__codelineno-0-235" name="__codelineno-0-235"></a><span class="sd">            (vertical: top/center/bottom, horizontal: left/center/right);</span>
+<a id="__codelineno-0-236" name="__codelineno-0-236"></a><span class="sd">            `None` keeps the default.</span>
+<a id="__codelineno-0-237" name="__codelineno-0-237"></a><span class="sd">        ticks_spacing: Spacing between the colorbar's ticks; `None` keeps</span>
+<a id="__codelineno-0-238" name="__codelineno-0-238"></a><span class="sd">            the default.</span>
+<a id="__codelineno-0-239" name="__codelineno-0-239"></a><span class="sd">    """</span>
+<a id="__codelineno-0-240" name="__codelineno-0-240"></a>    <span class="n">_validate_orientation</span><span class="p">(</span><span class="n">orientation</span><span class="p">)</span>
+<a id="__codelineno-0-241" name="__codelineno-0-241"></a>    <span class="n">_warn_orientation_conflict</span><span class="p">(</span><span class="n">location</span><span class="p">,</span> <span class="n">orientation</span><span class="p">)</span>
+<a id="__codelineno-0-242" name="__codelineno-0-242"></a>    <span class="n">_validate_label_location</span><span class="p">(</span><span class="n">location</span><span class="p">,</span> <span class="n">orientation</span><span class="p">,</span> <span class="n">label_location</span><span class="p">)</span>
+<a id="__codelineno-0-243" name="__codelineno-0-243"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">location</span> <span class="o">=</span> <span class="n">location</span>
+<a id="__codelineno-0-244" name="__codelineno-0-244"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">orientation</span> <span class="o">=</span> <span class="n">orientation</span>
+<a id="__codelineno-0-245" name="__codelineno-0-245"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">inside</span> <span class="o">=</span> <span class="n">inside</span>
+<a id="__codelineno-0-246" name="__codelineno-0-246"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">box</span> <span class="o">=</span> <span class="kc">True</span> <span class="k">if</span> <span class="p">(</span><span class="n">inside</span> <span class="ow">and</span> <span class="n">box</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">)</span> <span class="k">else</span> <span class="n">box</span>
+<a id="__codelineno-0-247" name="__codelineno-0-247"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">label_color</span> <span class="o">=</span> <span class="n">label_color</span>
+<a id="__codelineno-0-248" name="__codelineno-0-248"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">tick_color</span> <span class="o">=</span> <span class="n">tick_color</span>
+<a id="__codelineno-0-249" name="__codelineno-0-249"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">label</span> <span class="o">=</span> <span class="n">label</span>
+<a id="__codelineno-0-250" name="__codelineno-0-250"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">length</span> <span class="o">=</span> <span class="n">length</span>
+<a id="__codelineno-0-251" name="__codelineno-0-251"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">label_size</span> <span class="o">=</span> <span class="n">label_size</span>
+<a id="__codelineno-0-252" name="__codelineno-0-252"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">label_rotation</span> <span class="o">=</span> <span class="n">label_rotation</span>
+<a id="__codelineno-0-253" name="__codelineno-0-253"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">label_location</span> <span class="o">=</span> <span class="n">label_location</span>
+<a id="__codelineno-0-254" name="__codelineno-0-254"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">ticks_spacing</span> <span class="o">=</span> <span class="n">ticks_spacing</span>
 </code></pre></div></td></tr></table></div>
             </details>
     </div>
@@ -9467,27 +9497,7 @@ default -- it is therefore left untouched by <code>colorbar=True</code>.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/cleopatra/styling/colorbar.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-304">304</a></span>
-<span class="normal"><a href="#__codelineno-0-305">305</a></span>
-<span class="normal"><a href="#__codelineno-0-306">306</a></span>
-<span class="normal"><a href="#__codelineno-0-307">307</a></span>
-<span class="normal"><a href="#__codelineno-0-308">308</a></span>
-<span class="normal"><a href="#__codelineno-0-309">309</a></span>
-<span class="normal"><a href="#__codelineno-0-310">310</a></span>
-<span class="normal"><a href="#__codelineno-0-311">311</a></span>
-<span class="normal"><a href="#__codelineno-0-312">312</a></span>
-<span class="normal"><a href="#__codelineno-0-313">313</a></span>
-<span class="normal"><a href="#__codelineno-0-314">314</a></span>
-<span class="normal"><a href="#__codelineno-0-315">315</a></span>
-<span class="normal"><a href="#__codelineno-0-316">316</a></span>
-<span class="normal"><a href="#__codelineno-0-317">317</a></span>
-<span class="normal"><a href="#__codelineno-0-318">318</a></span>
-<span class="normal"><a href="#__codelineno-0-319">319</a></span>
-<span class="normal"><a href="#__codelineno-0-320">320</a></span>
-<span class="normal"><a href="#__codelineno-0-321">321</a></span>
-<span class="normal"><a href="#__codelineno-0-322">322</a></span>
-<span class="normal"><a href="#__codelineno-0-323">323</a></span>
-<span class="normal"><a href="#__codelineno-0-324">324</a></span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-324">324</a></span>
 <span class="normal"><a href="#__codelineno-0-325">325</a></span>
 <span class="normal"><a href="#__codelineno-0-326">326</a></span>
 <span class="normal"><a href="#__codelineno-0-327">327</a></span>
@@ -9509,49 +9519,69 @@ default -- it is therefore left untouched by <code>colorbar=True</code>.</p>
 <span class="normal"><a href="#__codelineno-0-343">343</a></span>
 <span class="normal"><a href="#__codelineno-0-344">344</a></span>
 <span class="normal"><a href="#__codelineno-0-345">345</a></span>
-<span class="normal"><a href="#__codelineno-0-346">346</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="__codelineno-0-304" name="__codelineno-0-304"></a><span class="nd">@classmethod</span>
-<a id="__codelineno-0-305" name="__codelineno-0-305"></a><span class="k">def</span><span class="w"> </span><span class="nf">reset_options</span><span class="p">(</span><span class="bp">cls</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
-<a id="__codelineno-0-306" name="__codelineno-0-306"></a><span class="w">    </span><span class="sd">"""`default_options` updates for a default, sticky-clearing colorbar.</span>
-<a id="__codelineno-0-307" name="__codelineno-0-307"></a>
-<a id="__codelineno-0-308" name="__codelineno-0-308"></a><span class="sd">    The dict `colorbar=True` applies: it draws a default bar and resets the</span>
-<a id="__codelineno-0-309" name="__codelineno-0-309"></a><span class="sd">    resettable `cbar_*` family to `STYLE_DEFAULTS`, so a reused glyph does</span>
-<a id="__codelineno-0-310" name="__codelineno-0-310"></a><span class="sd">    not inherit a prior sticky spec's placement or caption. Distinct from</span>
-<a id="__codelineno-0-311" name="__codelineno-0-311"></a><span class="sd">    `to_options`, which maps a *specific* spec's fields and omits unset</span>
-<a id="__codelineno-0-312" name="__codelineno-0-312"></a><span class="sd">    ones; this resets the whole `cbar_*` family to the defaults.</span>
-<a id="__codelineno-0-313" name="__codelineno-0-313"></a><span class="sd">    `ticks_spacing` is deliberately excluded: it is glyph-specific</span>
-<a id="__codelineno-0-314" name="__codelineno-0-314"></a><span class="sd">    (`KDEGlyph`, for one, auto-derives it from the data range when unset),</span>
-<a id="__codelineno-0-315" name="__codelineno-0-315"></a><span class="sd">    so a single shared reset value could not restore each glyph's own</span>
-<a id="__codelineno-0-316" name="__codelineno-0-316"></a><span class="sd">    default -- it is therefore left untouched by `colorbar=True`.</span>
-<a id="__codelineno-0-317" name="__codelineno-0-317"></a>
-<a id="__codelineno-0-318" name="__codelineno-0-318"></a><span class="sd">    Returns:</span>
-<a id="__codelineno-0-319" name="__codelineno-0-319"></a><span class="sd">        dict: `default_options` updates for a default colorbar.</span>
-<a id="__codelineno-0-320" name="__codelineno-0-320"></a>
-<a id="__codelineno-0-321" name="__codelineno-0-321"></a><span class="sd">    Examples:</span>
-<a id="__codelineno-0-322" name="__codelineno-0-322"></a><span class="sd">        - The reset always enables the bar and clears the placement:</span>
-<a id="__codelineno-0-323" name="__codelineno-0-323"></a><span class="sd">            ```python</span>
-<a id="__codelineno-0-324" name="__codelineno-0-324"></a><span class="sd">            &gt;&gt;&gt; from cleopatra.styling.colorbar import ColorBar</span>
-<a id="__codelineno-0-325" name="__codelineno-0-325"></a><span class="sd">            &gt;&gt;&gt; opts = ColorBar.reset_options()</span>
-<a id="__codelineno-0-326" name="__codelineno-0-326"></a><span class="sd">            &gt;&gt;&gt; opts["add_colorbar"]</span>
-<a id="__codelineno-0-327" name="__codelineno-0-327"></a><span class="sd">            True</span>
-<a id="__codelineno-0-328" name="__codelineno-0-328"></a><span class="sd">            &gt;&gt;&gt; opts["cbar_location"] is None</span>
-<a id="__codelineno-0-329" name="__codelineno-0-329"></a><span class="sd">            True</span>
-<a id="__codelineno-0-330" name="__codelineno-0-330"></a>
-<a id="__codelineno-0-331" name="__codelineno-0-331"></a><span class="sd">            ```</span>
-<a id="__codelineno-0-332" name="__codelineno-0-332"></a><span class="sd">    """</span>
-<a id="__codelineno-0-333" name="__codelineno-0-333"></a>    <span class="k">return</span> <span class="p">{</span>
-<a id="__codelineno-0-334" name="__codelineno-0-334"></a>        <span class="s2">"add_colorbar"</span><span class="p">:</span> <span class="kc">True</span><span class="p">,</span>
-<a id="__codelineno-0-335" name="__codelineno-0-335"></a>        <span class="s2">"cbar_location"</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span>
-<a id="__codelineno-0-336" name="__codelineno-0-336"></a>        <span class="s2">"cbar_inside"</span><span class="p">:</span> <span class="kc">False</span><span class="p">,</span>
-<a id="__codelineno-0-337" name="__codelineno-0-337"></a>        <span class="s2">"cbar_box"</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span>
-<a id="__codelineno-0-338" name="__codelineno-0-338"></a>        <span class="s2">"cbar_label_color"</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span>
-<a id="__codelineno-0-339" name="__codelineno-0-339"></a>        <span class="s2">"cbar_tick_color"</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span>
-<a id="__codelineno-0-340" name="__codelineno-0-340"></a>        <span class="s2">"cbar_orientation"</span><span class="p">:</span> <span class="n">STYLE_DEFAULTS</span><span class="p">[</span><span class="s2">"cbar_orientation"</span><span class="p">],</span>
-<a id="__codelineno-0-341" name="__codelineno-0-341"></a>        <span class="s2">"cbar_label"</span><span class="p">:</span> <span class="n">STYLE_DEFAULTS</span><span class="p">[</span><span class="s2">"cbar_label"</span><span class="p">],</span>
-<a id="__codelineno-0-342" name="__codelineno-0-342"></a>        <span class="s2">"cbar_length"</span><span class="p">:</span> <span class="n">STYLE_DEFAULTS</span><span class="p">[</span><span class="s2">"cbar_length"</span><span class="p">],</span>
-<a id="__codelineno-0-343" name="__codelineno-0-343"></a>        <span class="s2">"cbar_label_size"</span><span class="p">:</span> <span class="n">STYLE_DEFAULTS</span><span class="p">[</span><span class="s2">"cbar_label_size"</span><span class="p">],</span>
-<a id="__codelineno-0-344" name="__codelineno-0-344"></a>        <span class="s2">"cbar_label_rotation"</span><span class="p">:</span> <span class="n">STYLE_DEFAULTS</span><span class="p">[</span><span class="s2">"cbar_label_rotation"</span><span class="p">],</span>
-<a id="__codelineno-0-345" name="__codelineno-0-345"></a>        <span class="s2">"cbar_label_location"</span><span class="p">:</span> <span class="n">STYLE_DEFAULTS</span><span class="p">[</span><span class="s2">"cbar_label_location"</span><span class="p">],</span>
-<a id="__codelineno-0-346" name="__codelineno-0-346"></a>    <span class="p">}</span>
+<span class="normal"><a href="#__codelineno-0-346">346</a></span>
+<span class="normal"><a href="#__codelineno-0-347">347</a></span>
+<span class="normal"><a href="#__codelineno-0-348">348</a></span>
+<span class="normal"><a href="#__codelineno-0-349">349</a></span>
+<span class="normal"><a href="#__codelineno-0-350">350</a></span>
+<span class="normal"><a href="#__codelineno-0-351">351</a></span>
+<span class="normal"><a href="#__codelineno-0-352">352</a></span>
+<span class="normal"><a href="#__codelineno-0-353">353</a></span>
+<span class="normal"><a href="#__codelineno-0-354">354</a></span>
+<span class="normal"><a href="#__codelineno-0-355">355</a></span>
+<span class="normal"><a href="#__codelineno-0-356">356</a></span>
+<span class="normal"><a href="#__codelineno-0-357">357</a></span>
+<span class="normal"><a href="#__codelineno-0-358">358</a></span>
+<span class="normal"><a href="#__codelineno-0-359">359</a></span>
+<span class="normal"><a href="#__codelineno-0-360">360</a></span>
+<span class="normal"><a href="#__codelineno-0-361">361</a></span>
+<span class="normal"><a href="#__codelineno-0-362">362</a></span>
+<span class="normal"><a href="#__codelineno-0-363">363</a></span>
+<span class="normal"><a href="#__codelineno-0-364">364</a></span>
+<span class="normal"><a href="#__codelineno-0-365">365</a></span>
+<span class="normal"><a href="#__codelineno-0-366">366</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="__codelineno-0-324" name="__codelineno-0-324"></a><span class="nd">@classmethod</span>
+<a id="__codelineno-0-325" name="__codelineno-0-325"></a><span class="k">def</span><span class="w"> </span><span class="nf">reset_options</span><span class="p">(</span><span class="bp">cls</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+<a id="__codelineno-0-326" name="__codelineno-0-326"></a><span class="w">    </span><span class="sd">"""`default_options` updates for a default, sticky-clearing colorbar.</span>
+<a id="__codelineno-0-327" name="__codelineno-0-327"></a>
+<a id="__codelineno-0-328" name="__codelineno-0-328"></a><span class="sd">    The dict `colorbar=True` applies: it draws a default bar and resets the</span>
+<a id="__codelineno-0-329" name="__codelineno-0-329"></a><span class="sd">    resettable `cbar_*` family to `STYLE_DEFAULTS`, so a reused glyph does</span>
+<a id="__codelineno-0-330" name="__codelineno-0-330"></a><span class="sd">    not inherit a prior sticky spec's placement or caption. Distinct from</span>
+<a id="__codelineno-0-331" name="__codelineno-0-331"></a><span class="sd">    `to_options`, which maps a *specific* spec's fields and omits unset</span>
+<a id="__codelineno-0-332" name="__codelineno-0-332"></a><span class="sd">    ones; this resets the whole `cbar_*` family to the defaults.</span>
+<a id="__codelineno-0-333" name="__codelineno-0-333"></a><span class="sd">    `ticks_spacing` is deliberately excluded: it is glyph-specific</span>
+<a id="__codelineno-0-334" name="__codelineno-0-334"></a><span class="sd">    (`KDEGlyph`, for one, auto-derives it from the data range when unset),</span>
+<a id="__codelineno-0-335" name="__codelineno-0-335"></a><span class="sd">    so a single shared reset value could not restore each glyph's own</span>
+<a id="__codelineno-0-336" name="__codelineno-0-336"></a><span class="sd">    default -- it is therefore left untouched by `colorbar=True`.</span>
+<a id="__codelineno-0-337" name="__codelineno-0-337"></a>
+<a id="__codelineno-0-338" name="__codelineno-0-338"></a><span class="sd">    Returns:</span>
+<a id="__codelineno-0-339" name="__codelineno-0-339"></a><span class="sd">        dict: `default_options` updates for a default colorbar.</span>
+<a id="__codelineno-0-340" name="__codelineno-0-340"></a>
+<a id="__codelineno-0-341" name="__codelineno-0-341"></a><span class="sd">    Examples:</span>
+<a id="__codelineno-0-342" name="__codelineno-0-342"></a><span class="sd">        - The reset always enables the bar and clears the placement:</span>
+<a id="__codelineno-0-343" name="__codelineno-0-343"></a><span class="sd">            ```python</span>
+<a id="__codelineno-0-344" name="__codelineno-0-344"></a><span class="sd">            &gt;&gt;&gt; from cleopatra.styling.colorbar import ColorBar</span>
+<a id="__codelineno-0-345" name="__codelineno-0-345"></a><span class="sd">            &gt;&gt;&gt; opts = ColorBar.reset_options()</span>
+<a id="__codelineno-0-346" name="__codelineno-0-346"></a><span class="sd">            &gt;&gt;&gt; opts["add_colorbar"]</span>
+<a id="__codelineno-0-347" name="__codelineno-0-347"></a><span class="sd">            True</span>
+<a id="__codelineno-0-348" name="__codelineno-0-348"></a><span class="sd">            &gt;&gt;&gt; opts["cbar_location"] is None</span>
+<a id="__codelineno-0-349" name="__codelineno-0-349"></a><span class="sd">            True</span>
+<a id="__codelineno-0-350" name="__codelineno-0-350"></a>
+<a id="__codelineno-0-351" name="__codelineno-0-351"></a><span class="sd">            ```</span>
+<a id="__codelineno-0-352" name="__codelineno-0-352"></a><span class="sd">    """</span>
+<a id="__codelineno-0-353" name="__codelineno-0-353"></a>    <span class="k">return</span> <span class="p">{</span>
+<a id="__codelineno-0-354" name="__codelineno-0-354"></a>        <span class="s2">"add_colorbar"</span><span class="p">:</span> <span class="kc">True</span><span class="p">,</span>
+<a id="__codelineno-0-355" name="__codelineno-0-355"></a>        <span class="s2">"cbar_location"</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span>
+<a id="__codelineno-0-356" name="__codelineno-0-356"></a>        <span class="s2">"cbar_inside"</span><span class="p">:</span> <span class="kc">False</span><span class="p">,</span>
+<a id="__codelineno-0-357" name="__codelineno-0-357"></a>        <span class="s2">"cbar_box"</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span>
+<a id="__codelineno-0-358" name="__codelineno-0-358"></a>        <span class="s2">"cbar_label_color"</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span>
+<a id="__codelineno-0-359" name="__codelineno-0-359"></a>        <span class="s2">"cbar_tick_color"</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span>
+<a id="__codelineno-0-360" name="__codelineno-0-360"></a>        <span class="s2">"cbar_orientation"</span><span class="p">:</span> <span class="n">STYLE_DEFAULTS</span><span class="p">[</span><span class="s2">"cbar_orientation"</span><span class="p">],</span>
+<a id="__codelineno-0-361" name="__codelineno-0-361"></a>        <span class="s2">"cbar_label"</span><span class="p">:</span> <span class="n">STYLE_DEFAULTS</span><span class="p">[</span><span class="s2">"cbar_label"</span><span class="p">],</span>
+<a id="__codelineno-0-362" name="__codelineno-0-362"></a>        <span class="s2">"cbar_length"</span><span class="p">:</span> <span class="n">STYLE_DEFAULTS</span><span class="p">[</span><span class="s2">"cbar_length"</span><span class="p">],</span>
+<a id="__codelineno-0-363" name="__codelineno-0-363"></a>        <span class="s2">"cbar_label_size"</span><span class="p">:</span> <span class="n">STYLE_DEFAULTS</span><span class="p">[</span><span class="s2">"cbar_label_size"</span><span class="p">],</span>
+<a id="__codelineno-0-364" name="__codelineno-0-364"></a>        <span class="s2">"cbar_label_rotation"</span><span class="p">:</span> <span class="n">STYLE_DEFAULTS</span><span class="p">[</span><span class="s2">"cbar_label_rotation"</span><span class="p">],</span>
+<a id="__codelineno-0-365" name="__codelineno-0-365"></a>        <span class="s2">"cbar_label_location"</span><span class="p">:</span> <span class="n">STYLE_DEFAULTS</span><span class="p">[</span><span class="s2">"cbar_label_location"</span><span class="p">],</span>
+<a id="__codelineno-0-366" name="__codelineno-0-366"></a>    <span class="p">}</span>
 </code></pre></div></td></tr></table></div>
             </details>
     </div>
@@ -9670,27 +9700,7 @@ instance maps its fields via <code>to_options</code>.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/cleopatra/styling/colorbar.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-348">348</a></span>
-<span class="normal"><a href="#__codelineno-0-349">349</a></span>
-<span class="normal"><a href="#__codelineno-0-350">350</a></span>
-<span class="normal"><a href="#__codelineno-0-351">351</a></span>
-<span class="normal"><a href="#__codelineno-0-352">352</a></span>
-<span class="normal"><a href="#__codelineno-0-353">353</a></span>
-<span class="normal"><a href="#__codelineno-0-354">354</a></span>
-<span class="normal"><a href="#__codelineno-0-355">355</a></span>
-<span class="normal"><a href="#__codelineno-0-356">356</a></span>
-<span class="normal"><a href="#__codelineno-0-357">357</a></span>
-<span class="normal"><a href="#__codelineno-0-358">358</a></span>
-<span class="normal"><a href="#__codelineno-0-359">359</a></span>
-<span class="normal"><a href="#__codelineno-0-360">360</a></span>
-<span class="normal"><a href="#__codelineno-0-361">361</a></span>
-<span class="normal"><a href="#__codelineno-0-362">362</a></span>
-<span class="normal"><a href="#__codelineno-0-363">363</a></span>
-<span class="normal"><a href="#__codelineno-0-364">364</a></span>
-<span class="normal"><a href="#__codelineno-0-365">365</a></span>
-<span class="normal"><a href="#__codelineno-0-366">366</a></span>
-<span class="normal"><a href="#__codelineno-0-367">367</a></span>
-<span class="normal"><a href="#__codelineno-0-368">368</a></span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-368">368</a></span>
 <span class="normal"><a href="#__codelineno-0-369">369</a></span>
 <span class="normal"><a href="#__codelineno-0-370">370</a></span>
 <span class="normal"><a href="#__codelineno-0-371">371</a></span>
@@ -9710,47 +9720,67 @@ instance maps its fields via <code>to_options</code>.</p>
 <span class="normal"><a href="#__codelineno-0-385">385</a></span>
 <span class="normal"><a href="#__codelineno-0-386">386</a></span>
 <span class="normal"><a href="#__codelineno-0-387">387</a></span>
-<span class="normal"><a href="#__codelineno-0-388">388</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="__codelineno-0-348" name="__codelineno-0-348"></a><span class="nd">@classmethod</span>
-<a id="__codelineno-0-349" name="__codelineno-0-349"></a><span class="k">def</span><span class="w"> </span><span class="nf">resolve</span><span class="p">(</span><span class="bp">cls</span><span class="p">,</span> <span class="n">colorbar</span><span class="p">:</span> <span class="s2">"bool | ColorBar | None"</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
-<a id="__codelineno-0-350" name="__codelineno-0-350"></a><span class="w">    </span><span class="sd">"""Translate a `colorbar=` argument into `default_options` updates.</span>
-<a id="__codelineno-0-351" name="__codelineno-0-351"></a>
-<a id="__codelineno-0-352" name="__codelineno-0-352"></a><span class="sd">    Owns the full `None` / `False` / `True` / `ColorBar` dispatch: `None`</span>
-<a id="__codelineno-0-353" name="__codelineno-0-353"></a><span class="sd">    leaves the colorbar options untouched; `False` suppresses the bar;</span>
-<a id="__codelineno-0-354" name="__codelineno-0-354"></a><span class="sd">    `True` resets to a default bar via `reset_options`; a `ColorBar`</span>
-<a id="__codelineno-0-355" name="__codelineno-0-355"></a><span class="sd">    instance maps its fields via `to_options`.</span>
-<a id="__codelineno-0-356" name="__codelineno-0-356"></a>
-<a id="__codelineno-0-357" name="__codelineno-0-357"></a><span class="sd">    Args:</span>
-<a id="__codelineno-0-358" name="__codelineno-0-358"></a><span class="sd">        colorbar: `None`, `False`, `True`, or a `ColorBar` instance.</span>
-<a id="__codelineno-0-359" name="__codelineno-0-359"></a>
-<a id="__codelineno-0-360" name="__codelineno-0-360"></a><span class="sd">    Returns:</span>
-<a id="__codelineno-0-361" name="__codelineno-0-361"></a><span class="sd">        dict: Updates to merge into `default_options` (empty for `None`).</span>
-<a id="__codelineno-0-362" name="__codelineno-0-362"></a>
-<a id="__codelineno-0-363" name="__codelineno-0-363"></a><span class="sd">    Raises:</span>
-<a id="__codelineno-0-364" name="__codelineno-0-364"></a><span class="sd">        TypeError: If `colorbar` is not a bool, `ColorBar`, or `None`.</span>
-<a id="__codelineno-0-365" name="__codelineno-0-365"></a>
-<a id="__codelineno-0-366" name="__codelineno-0-366"></a><span class="sd">    Examples:</span>
-<a id="__codelineno-0-367" name="__codelineno-0-367"></a><span class="sd">        ```python</span>
-<a id="__codelineno-0-368" name="__codelineno-0-368"></a><span class="sd">        &gt;&gt;&gt; from cleopatra.styling.colorbar import ColorBar</span>
-<a id="__codelineno-0-369" name="__codelineno-0-369"></a><span class="sd">        &gt;&gt;&gt; ColorBar.resolve(False)</span>
-<a id="__codelineno-0-370" name="__codelineno-0-370"></a><span class="sd">        {'add_colorbar': False}</span>
-<a id="__codelineno-0-371" name="__codelineno-0-371"></a><span class="sd">        &gt;&gt;&gt; ColorBar.resolve(ColorBar(location="left", inside=True))["cbar_location"]</span>
-<a id="__codelineno-0-372" name="__codelineno-0-372"></a><span class="sd">        'left'</span>
-<a id="__codelineno-0-373" name="__codelineno-0-373"></a><span class="sd">        &gt;&gt;&gt; "cbar_label" in ColorBar.resolve(ColorBar(location="right"))</span>
-<a id="__codelineno-0-374" name="__codelineno-0-374"></a><span class="sd">        False</span>
-<a id="__codelineno-0-375" name="__codelineno-0-375"></a>
-<a id="__codelineno-0-376" name="__codelineno-0-376"></a><span class="sd">        ```</span>
-<a id="__codelineno-0-377" name="__codelineno-0-377"></a><span class="sd">    """</span>
-<a id="__codelineno-0-378" name="__codelineno-0-378"></a>    <span class="k">if</span> <span class="n">colorbar</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-<a id="__codelineno-0-379" name="__codelineno-0-379"></a>        <span class="k">return</span> <span class="p">{}</span>
-<a id="__codelineno-0-380" name="__codelineno-0-380"></a>    <span class="k">if</span> <span class="n">colorbar</span> <span class="ow">is</span> <span class="kc">False</span><span class="p">:</span>
-<a id="__codelineno-0-381" name="__codelineno-0-381"></a>        <span class="k">return</span> <span class="p">{</span><span class="s2">"add_colorbar"</span><span class="p">:</span> <span class="kc">False</span><span class="p">}</span>
-<a id="__codelineno-0-382" name="__codelineno-0-382"></a>    <span class="k">if</span> <span class="n">colorbar</span> <span class="ow">is</span> <span class="kc">True</span><span class="p">:</span>
-<a id="__codelineno-0-383" name="__codelineno-0-383"></a>        <span class="k">return</span> <span class="bp">cls</span><span class="o">.</span><span class="n">reset_options</span><span class="p">()</span>
-<a id="__codelineno-0-384" name="__codelineno-0-384"></a>    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">colorbar</span><span class="p">,</span> <span class="bp">cls</span><span class="p">):</span>
-<a id="__codelineno-0-385" name="__codelineno-0-385"></a>        <span class="k">return</span> <span class="n">colorbar</span><span class="o">.</span><span class="n">to_options</span><span class="p">()</span>
-<a id="__codelineno-0-386" name="__codelineno-0-386"></a>    <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span>
-<a id="__codelineno-0-387" name="__codelineno-0-387"></a>        <span class="sa">f</span><span class="s2">"colorbar must be a bool, ColorBar, or None, got </span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="n">colorbar</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s2">."</span>
-<a id="__codelineno-0-388" name="__codelineno-0-388"></a>    <span class="p">)</span>
+<span class="normal"><a href="#__codelineno-0-388">388</a></span>
+<span class="normal"><a href="#__codelineno-0-389">389</a></span>
+<span class="normal"><a href="#__codelineno-0-390">390</a></span>
+<span class="normal"><a href="#__codelineno-0-391">391</a></span>
+<span class="normal"><a href="#__codelineno-0-392">392</a></span>
+<span class="normal"><a href="#__codelineno-0-393">393</a></span>
+<span class="normal"><a href="#__codelineno-0-394">394</a></span>
+<span class="normal"><a href="#__codelineno-0-395">395</a></span>
+<span class="normal"><a href="#__codelineno-0-396">396</a></span>
+<span class="normal"><a href="#__codelineno-0-397">397</a></span>
+<span class="normal"><a href="#__codelineno-0-398">398</a></span>
+<span class="normal"><a href="#__codelineno-0-399">399</a></span>
+<span class="normal"><a href="#__codelineno-0-400">400</a></span>
+<span class="normal"><a href="#__codelineno-0-401">401</a></span>
+<span class="normal"><a href="#__codelineno-0-402">402</a></span>
+<span class="normal"><a href="#__codelineno-0-403">403</a></span>
+<span class="normal"><a href="#__codelineno-0-404">404</a></span>
+<span class="normal"><a href="#__codelineno-0-405">405</a></span>
+<span class="normal"><a href="#__codelineno-0-406">406</a></span>
+<span class="normal"><a href="#__codelineno-0-407">407</a></span>
+<span class="normal"><a href="#__codelineno-0-408">408</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="__codelineno-0-368" name="__codelineno-0-368"></a><span class="nd">@classmethod</span>
+<a id="__codelineno-0-369" name="__codelineno-0-369"></a><span class="k">def</span><span class="w"> </span><span class="nf">resolve</span><span class="p">(</span><span class="bp">cls</span><span class="p">,</span> <span class="n">colorbar</span><span class="p">:</span> <span class="s2">"bool | ColorBar | None"</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+<a id="__codelineno-0-370" name="__codelineno-0-370"></a><span class="w">    </span><span class="sd">"""Translate a `colorbar=` argument into `default_options` updates.</span>
+<a id="__codelineno-0-371" name="__codelineno-0-371"></a>
+<a id="__codelineno-0-372" name="__codelineno-0-372"></a><span class="sd">    Owns the full `None` / `False` / `True` / `ColorBar` dispatch: `None`</span>
+<a id="__codelineno-0-373" name="__codelineno-0-373"></a><span class="sd">    leaves the colorbar options untouched; `False` suppresses the bar;</span>
+<a id="__codelineno-0-374" name="__codelineno-0-374"></a><span class="sd">    `True` resets to a default bar via `reset_options`; a `ColorBar`</span>
+<a id="__codelineno-0-375" name="__codelineno-0-375"></a><span class="sd">    instance maps its fields via `to_options`.</span>
+<a id="__codelineno-0-376" name="__codelineno-0-376"></a>
+<a id="__codelineno-0-377" name="__codelineno-0-377"></a><span class="sd">    Args:</span>
+<a id="__codelineno-0-378" name="__codelineno-0-378"></a><span class="sd">        colorbar: `None`, `False`, `True`, or a `ColorBar` instance.</span>
+<a id="__codelineno-0-379" name="__codelineno-0-379"></a>
+<a id="__codelineno-0-380" name="__codelineno-0-380"></a><span class="sd">    Returns:</span>
+<a id="__codelineno-0-381" name="__codelineno-0-381"></a><span class="sd">        dict: Updates to merge into `default_options` (empty for `None`).</span>
+<a id="__codelineno-0-382" name="__codelineno-0-382"></a>
+<a id="__codelineno-0-383" name="__codelineno-0-383"></a><span class="sd">    Raises:</span>
+<a id="__codelineno-0-384" name="__codelineno-0-384"></a><span class="sd">        TypeError: If `colorbar` is not a bool, `ColorBar`, or `None`.</span>
+<a id="__codelineno-0-385" name="__codelineno-0-385"></a>
+<a id="__codelineno-0-386" name="__codelineno-0-386"></a><span class="sd">    Examples:</span>
+<a id="__codelineno-0-387" name="__codelineno-0-387"></a><span class="sd">        ```python</span>
+<a id="__codelineno-0-388" name="__codelineno-0-388"></a><span class="sd">        &gt;&gt;&gt; from cleopatra.styling.colorbar import ColorBar</span>
+<a id="__codelineno-0-389" name="__codelineno-0-389"></a><span class="sd">        &gt;&gt;&gt; ColorBar.resolve(False)</span>
+<a id="__codelineno-0-390" name="__codelineno-0-390"></a><span class="sd">        {'add_colorbar': False}</span>
+<a id="__codelineno-0-391" name="__codelineno-0-391"></a><span class="sd">        &gt;&gt;&gt; ColorBar.resolve(ColorBar(location="left", inside=True))["cbar_location"]</span>
+<a id="__codelineno-0-392" name="__codelineno-0-392"></a><span class="sd">        'left'</span>
+<a id="__codelineno-0-393" name="__codelineno-0-393"></a><span class="sd">        &gt;&gt;&gt; "cbar_label" in ColorBar.resolve(ColorBar(location="right"))</span>
+<a id="__codelineno-0-394" name="__codelineno-0-394"></a><span class="sd">        False</span>
+<a id="__codelineno-0-395" name="__codelineno-0-395"></a>
+<a id="__codelineno-0-396" name="__codelineno-0-396"></a><span class="sd">        ```</span>
+<a id="__codelineno-0-397" name="__codelineno-0-397"></a><span class="sd">    """</span>
+<a id="__codelineno-0-398" name="__codelineno-0-398"></a>    <span class="k">if</span> <span class="n">colorbar</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+<a id="__codelineno-0-399" name="__codelineno-0-399"></a>        <span class="k">return</span> <span class="p">{}</span>
+<a id="__codelineno-0-400" name="__codelineno-0-400"></a>    <span class="k">if</span> <span class="n">colorbar</span> <span class="ow">is</span> <span class="kc">False</span><span class="p">:</span>
+<a id="__codelineno-0-401" name="__codelineno-0-401"></a>        <span class="k">return</span> <span class="p">{</span><span class="s2">"add_colorbar"</span><span class="p">:</span> <span class="kc">False</span><span class="p">}</span>
+<a id="__codelineno-0-402" name="__codelineno-0-402"></a>    <span class="k">if</span> <span class="n">colorbar</span> <span class="ow">is</span> <span class="kc">True</span><span class="p">:</span>
+<a id="__codelineno-0-403" name="__codelineno-0-403"></a>        <span class="k">return</span> <span class="bp">cls</span><span class="o">.</span><span class="n">reset_options</span><span class="p">()</span>
+<a id="__codelineno-0-404" name="__codelineno-0-404"></a>    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">colorbar</span><span class="p">,</span> <span class="bp">cls</span><span class="p">):</span>
+<a id="__codelineno-0-405" name="__codelineno-0-405"></a>        <span class="k">return</span> <span class="n">colorbar</span><span class="o">.</span><span class="n">to_options</span><span class="p">()</span>
+<a id="__codelineno-0-406" name="__codelineno-0-406"></a>    <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span>
+<a id="__codelineno-0-407" name="__codelineno-0-407"></a>        <span class="sa">f</span><span class="s2">"colorbar must be a bool, ColorBar, or None, got </span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="n">colorbar</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s2">."</span>
+<a id="__codelineno-0-408" name="__codelineno-0-408"></a>    <span class="p">)</span>
 </code></pre></div></td></tr></table></div>
             </details>
     </div>
@@ -9811,49 +9841,49 @@ to decide whether a styled (preset) render should still draw a colorbar.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/cleopatra/styling/colorbar.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-281">281</a></span>
-<span class="normal"><a href="#__codelineno-0-282">282</a></span>
-<span class="normal"><a href="#__codelineno-0-283">283</a></span>
-<span class="normal"><a href="#__codelineno-0-284">284</a></span>
-<span class="normal"><a href="#__codelineno-0-285">285</a></span>
-<span class="normal"><a href="#__codelineno-0-286">286</a></span>
-<span class="normal"><a href="#__codelineno-0-287">287</a></span>
-<span class="normal"><a href="#__codelineno-0-288">288</a></span>
-<span class="normal"><a href="#__codelineno-0-289">289</a></span>
-<span class="normal"><a href="#__codelineno-0-290">290</a></span>
-<span class="normal"><a href="#__codelineno-0-291">291</a></span>
-<span class="normal"><a href="#__codelineno-0-292">292</a></span>
-<span class="normal"><a href="#__codelineno-0-293">293</a></span>
-<span class="normal"><a href="#__codelineno-0-294">294</a></span>
-<span class="normal"><a href="#__codelineno-0-295">295</a></span>
-<span class="normal"><a href="#__codelineno-0-296">296</a></span>
-<span class="normal"><a href="#__codelineno-0-297">297</a></span>
-<span class="normal"><a href="#__codelineno-0-298">298</a></span>
-<span class="normal"><a href="#__codelineno-0-299">299</a></span>
-<span class="normal"><a href="#__codelineno-0-300">300</a></span>
-<span class="normal"><a href="#__codelineno-0-301">301</a></span>
-<span class="normal"><a href="#__codelineno-0-302">302</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="__codelineno-0-281" name="__codelineno-0-281"></a><span class="k">def</span><span class="w"> </span><span class="nf">specifies_placement</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
-<a id="__codelineno-0-282" name="__codelineno-0-282"></a><span class="w">    </span><span class="sd">"""Whether this spec explicitly requests a placement or orientation.</span>
-<a id="__codelineno-0-283" name="__codelineno-0-283"></a>
-<a id="__codelineno-0-284" name="__codelineno-0-284"></a><span class="sd">    `True` when any of `location`, `inside`, or `orientation` is set -- the</span>
-<a id="__codelineno-0-285" name="__codelineno-0-285"></a><span class="sd">    spec asks for a specific colorbar rather than leaving the default. Used</span>
-<a id="__codelineno-0-286" name="__codelineno-0-286"></a><span class="sd">    to decide whether a styled (preset) render should still draw a colorbar.</span>
-<a id="__codelineno-0-287" name="__codelineno-0-287"></a>
-<a id="__codelineno-0-288" name="__codelineno-0-288"></a><span class="sd">    Returns:</span>
-<a id="__codelineno-0-289" name="__codelineno-0-289"></a><span class="sd">        bool: `True` if `location`, `inside`, or `orientation` is set.</span>
-<a id="__codelineno-0-290" name="__codelineno-0-290"></a>
-<a id="__codelineno-0-291" name="__codelineno-0-291"></a><span class="sd">    Examples:</span>
-<a id="__codelineno-0-292" name="__codelineno-0-292"></a><span class="sd">        - A placement edge counts as specified; a bare spec does not:</span>
-<a id="__codelineno-0-293" name="__codelineno-0-293"></a><span class="sd">            ```python</span>
-<a id="__codelineno-0-294" name="__codelineno-0-294"></a><span class="sd">            &gt;&gt;&gt; from cleopatra.styling.colorbar import ColorBar</span>
-<a id="__codelineno-0-295" name="__codelineno-0-295"></a><span class="sd">            &gt;&gt;&gt; ColorBar(location="bottom").specifies_placement()</span>
-<a id="__codelineno-0-296" name="__codelineno-0-296"></a><span class="sd">            True</span>
-<a id="__codelineno-0-297" name="__codelineno-0-297"></a><span class="sd">            &gt;&gt;&gt; ColorBar().specifies_placement()</span>
-<a id="__codelineno-0-298" name="__codelineno-0-298"></a><span class="sd">            False</span>
-<a id="__codelineno-0-299" name="__codelineno-0-299"></a>
-<a id="__codelineno-0-300" name="__codelineno-0-300"></a><span class="sd">            ```</span>
-<a id="__codelineno-0-301" name="__codelineno-0-301"></a><span class="sd">    """</span>
-<a id="__codelineno-0-302" name="__codelineno-0-302"></a>    <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">location</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">or</span> <span class="bp">self</span><span class="o">.</span><span class="n">inside</span> <span class="ow">or</span> <span class="bp">self</span><span class="o">.</span><span class="n">orientation</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-301">301</a></span>
+<span class="normal"><a href="#__codelineno-0-302">302</a></span>
+<span class="normal"><a href="#__codelineno-0-303">303</a></span>
+<span class="normal"><a href="#__codelineno-0-304">304</a></span>
+<span class="normal"><a href="#__codelineno-0-305">305</a></span>
+<span class="normal"><a href="#__codelineno-0-306">306</a></span>
+<span class="normal"><a href="#__codelineno-0-307">307</a></span>
+<span class="normal"><a href="#__codelineno-0-308">308</a></span>
+<span class="normal"><a href="#__codelineno-0-309">309</a></span>
+<span class="normal"><a href="#__codelineno-0-310">310</a></span>
+<span class="normal"><a href="#__codelineno-0-311">311</a></span>
+<span class="normal"><a href="#__codelineno-0-312">312</a></span>
+<span class="normal"><a href="#__codelineno-0-313">313</a></span>
+<span class="normal"><a href="#__codelineno-0-314">314</a></span>
+<span class="normal"><a href="#__codelineno-0-315">315</a></span>
+<span class="normal"><a href="#__codelineno-0-316">316</a></span>
+<span class="normal"><a href="#__codelineno-0-317">317</a></span>
+<span class="normal"><a href="#__codelineno-0-318">318</a></span>
+<span class="normal"><a href="#__codelineno-0-319">319</a></span>
+<span class="normal"><a href="#__codelineno-0-320">320</a></span>
+<span class="normal"><a href="#__codelineno-0-321">321</a></span>
+<span class="normal"><a href="#__codelineno-0-322">322</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="__codelineno-0-301" name="__codelineno-0-301"></a><span class="k">def</span><span class="w"> </span><span class="nf">specifies_placement</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+<a id="__codelineno-0-302" name="__codelineno-0-302"></a><span class="w">    </span><span class="sd">"""Whether this spec explicitly requests a placement or orientation.</span>
+<a id="__codelineno-0-303" name="__codelineno-0-303"></a>
+<a id="__codelineno-0-304" name="__codelineno-0-304"></a><span class="sd">    `True` when any of `location`, `inside`, or `orientation` is set -- the</span>
+<a id="__codelineno-0-305" name="__codelineno-0-305"></a><span class="sd">    spec asks for a specific colorbar rather than leaving the default. Used</span>
+<a id="__codelineno-0-306" name="__codelineno-0-306"></a><span class="sd">    to decide whether a styled (preset) render should still draw a colorbar.</span>
+<a id="__codelineno-0-307" name="__codelineno-0-307"></a>
+<a id="__codelineno-0-308" name="__codelineno-0-308"></a><span class="sd">    Returns:</span>
+<a id="__codelineno-0-309" name="__codelineno-0-309"></a><span class="sd">        bool: `True` if `location`, `inside`, or `orientation` is set.</span>
+<a id="__codelineno-0-310" name="__codelineno-0-310"></a>
+<a id="__codelineno-0-311" name="__codelineno-0-311"></a><span class="sd">    Examples:</span>
+<a id="__codelineno-0-312" name="__codelineno-0-312"></a><span class="sd">        - A placement edge counts as specified; a bare spec does not:</span>
+<a id="__codelineno-0-313" name="__codelineno-0-313"></a><span class="sd">            ```python</span>
+<a id="__codelineno-0-314" name="__codelineno-0-314"></a><span class="sd">            &gt;&gt;&gt; from cleopatra.styling.colorbar import ColorBar</span>
+<a id="__codelineno-0-315" name="__codelineno-0-315"></a><span class="sd">            &gt;&gt;&gt; ColorBar(location="bottom").specifies_placement()</span>
+<a id="__codelineno-0-316" name="__codelineno-0-316"></a><span class="sd">            True</span>
+<a id="__codelineno-0-317" name="__codelineno-0-317"></a><span class="sd">            &gt;&gt;&gt; ColorBar().specifies_placement()</span>
+<a id="__codelineno-0-318" name="__codelineno-0-318"></a><span class="sd">            False</span>
+<a id="__codelineno-0-319" name="__codelineno-0-319"></a>
+<a id="__codelineno-0-320" name="__codelineno-0-320"></a><span class="sd">            ```</span>
+<a id="__codelineno-0-321" name="__codelineno-0-321"></a><span class="sd">    """</span>
+<a id="__codelineno-0-322" name="__codelineno-0-322"></a>    <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">location</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">or</span> <span class="bp">self</span><span class="o">.</span><span class="n">inside</span> <span class="ow">or</span> <span class="bp">self</span><span class="o">.</span><span class="n">orientation</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
 </code></pre></div></td></tr></table></div>
             </details>
     </div>
@@ -9918,27 +9948,7 @@ unset field at the existing default.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/cleopatra/styling/colorbar.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-236">236</a></span>
-<span class="normal"><a href="#__codelineno-0-237">237</a></span>
-<span class="normal"><a href="#__codelineno-0-238">238</a></span>
-<span class="normal"><a href="#__codelineno-0-239">239</a></span>
-<span class="normal"><a href="#__codelineno-0-240">240</a></span>
-<span class="normal"><a href="#__codelineno-0-241">241</a></span>
-<span class="normal"><a href="#__codelineno-0-242">242</a></span>
-<span class="normal"><a href="#__codelineno-0-243">243</a></span>
-<span class="normal"><a href="#__codelineno-0-244">244</a></span>
-<span class="normal"><a href="#__codelineno-0-245">245</a></span>
-<span class="normal"><a href="#__codelineno-0-246">246</a></span>
-<span class="normal"><a href="#__codelineno-0-247">247</a></span>
-<span class="normal"><a href="#__codelineno-0-248">248</a></span>
-<span class="normal"><a href="#__codelineno-0-249">249</a></span>
-<span class="normal"><a href="#__codelineno-0-250">250</a></span>
-<span class="normal"><a href="#__codelineno-0-251">251</a></span>
-<span class="normal"><a href="#__codelineno-0-252">252</a></span>
-<span class="normal"><a href="#__codelineno-0-253">253</a></span>
-<span class="normal"><a href="#__codelineno-0-254">254</a></span>
-<span class="normal"><a href="#__codelineno-0-255">255</a></span>
-<span class="normal"><a href="#__codelineno-0-256">256</a></span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-256">256</a></span>
 <span class="normal"><a href="#__codelineno-0-257">257</a></span>
 <span class="normal"><a href="#__codelineno-0-258">258</a></span>
 <span class="normal"><a href="#__codelineno-0-259">259</a></span>
@@ -9961,50 +9971,70 @@ unset field at the existing default.</p>
 <span class="normal"><a href="#__codelineno-0-276">276</a></span>
 <span class="normal"><a href="#__codelineno-0-277">277</a></span>
 <span class="normal"><a href="#__codelineno-0-278">278</a></span>
-<span class="normal"><a href="#__codelineno-0-279">279</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="__codelineno-0-236" name="__codelineno-0-236"></a><span class="k">def</span><span class="w"> </span><span class="nf">to_options</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
-<a id="__codelineno-0-237" name="__codelineno-0-237"></a><span class="w">    </span><span class="sd">"""Map this spec's fields onto the `cbar_*` `default_options` keys.</span>
-<a id="__codelineno-0-238" name="__codelineno-0-238"></a>
-<a id="__codelineno-0-239" name="__codelineno-0-239"></a><span class="sd">    Mirrors the other grouped styling objects' `to_options`: the object</span>
-<a id="__codelineno-0-240" name="__codelineno-0-240"></a><span class="sd">    owns the translation from its own fields to the flat render options</span>
-<a id="__codelineno-0-241" name="__codelineno-0-241"></a><span class="sd">    `create_color_bar` reads. Placement fields are always emitted (so a</span>
-<a id="__codelineno-0-242" name="__codelineno-0-242"></a><span class="sd">    reused glyph's prior placement is overwritten); the caption / sizing /</span>
-<a id="__codelineno-0-243" name="__codelineno-0-243"></a><span class="sd">    orientation / tick-spacing fields are emitted only when set, leaving an</span>
-<a id="__codelineno-0-244" name="__codelineno-0-244"></a><span class="sd">    unset field at the existing default.</span>
-<a id="__codelineno-0-245" name="__codelineno-0-245"></a>
-<a id="__codelineno-0-246" name="__codelineno-0-246"></a><span class="sd">    Returns:</span>
-<a id="__codelineno-0-247" name="__codelineno-0-247"></a><span class="sd">        dict: `default_options` updates for this spec, always including</span>
-<a id="__codelineno-0-248" name="__codelineno-0-248"></a><span class="sd">            `add_colorbar=True`.</span>
-<a id="__codelineno-0-249" name="__codelineno-0-249"></a>
-<a id="__codelineno-0-250" name="__codelineno-0-250"></a><span class="sd">    Examples:</span>
-<a id="__codelineno-0-251" name="__codelineno-0-251"></a><span class="sd">        - Placement maps onto `cbar_*`; unset caption fields are omitted:</span>
-<a id="__codelineno-0-252" name="__codelineno-0-252"></a><span class="sd">            ```python</span>
-<a id="__codelineno-0-253" name="__codelineno-0-253"></a><span class="sd">            &gt;&gt;&gt; from cleopatra.styling.colorbar import ColorBar</span>
-<a id="__codelineno-0-254" name="__codelineno-0-254"></a><span class="sd">            &gt;&gt;&gt; ColorBar(location="left", inside=True).to_options()["cbar_location"]</span>
-<a id="__codelineno-0-255" name="__codelineno-0-255"></a><span class="sd">            'left'</span>
-<a id="__codelineno-0-256" name="__codelineno-0-256"></a><span class="sd">            &gt;&gt;&gt; "cbar_label" in ColorBar(location="right").to_options()</span>
-<a id="__codelineno-0-257" name="__codelineno-0-257"></a><span class="sd">            False</span>
+<span class="normal"><a href="#__codelineno-0-279">279</a></span>
+<span class="normal"><a href="#__codelineno-0-280">280</a></span>
+<span class="normal"><a href="#__codelineno-0-281">281</a></span>
+<span class="normal"><a href="#__codelineno-0-282">282</a></span>
+<span class="normal"><a href="#__codelineno-0-283">283</a></span>
+<span class="normal"><a href="#__codelineno-0-284">284</a></span>
+<span class="normal"><a href="#__codelineno-0-285">285</a></span>
+<span class="normal"><a href="#__codelineno-0-286">286</a></span>
+<span class="normal"><a href="#__codelineno-0-287">287</a></span>
+<span class="normal"><a href="#__codelineno-0-288">288</a></span>
+<span class="normal"><a href="#__codelineno-0-289">289</a></span>
+<span class="normal"><a href="#__codelineno-0-290">290</a></span>
+<span class="normal"><a href="#__codelineno-0-291">291</a></span>
+<span class="normal"><a href="#__codelineno-0-292">292</a></span>
+<span class="normal"><a href="#__codelineno-0-293">293</a></span>
+<span class="normal"><a href="#__codelineno-0-294">294</a></span>
+<span class="normal"><a href="#__codelineno-0-295">295</a></span>
+<span class="normal"><a href="#__codelineno-0-296">296</a></span>
+<span class="normal"><a href="#__codelineno-0-297">297</a></span>
+<span class="normal"><a href="#__codelineno-0-298">298</a></span>
+<span class="normal"><a href="#__codelineno-0-299">299</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="__codelineno-0-256" name="__codelineno-0-256"></a><span class="k">def</span><span class="w"> </span><span class="nf">to_options</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+<a id="__codelineno-0-257" name="__codelineno-0-257"></a><span class="w">    </span><span class="sd">"""Map this spec's fields onto the `cbar_*` `default_options` keys.</span>
 <a id="__codelineno-0-258" name="__codelineno-0-258"></a>
-<a id="__codelineno-0-259" name="__codelineno-0-259"></a><span class="sd">            ```</span>
-<a id="__codelineno-0-260" name="__codelineno-0-260"></a><span class="sd">    """</span>
-<a id="__codelineno-0-261" name="__codelineno-0-261"></a>    <span class="n">updates</span> <span class="o">=</span> <span class="p">{</span>
-<a id="__codelineno-0-262" name="__codelineno-0-262"></a>        <span class="s2">"add_colorbar"</span><span class="p">:</span> <span class="kc">True</span><span class="p">,</span>
-<a id="__codelineno-0-263" name="__codelineno-0-263"></a>        <span class="s2">"cbar_location"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">location</span><span class="p">,</span>
-<a id="__codelineno-0-264" name="__codelineno-0-264"></a>        <span class="s2">"cbar_inside"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">inside</span><span class="p">,</span>
-<a id="__codelineno-0-265" name="__codelineno-0-265"></a>        <span class="s2">"cbar_box"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">box</span><span class="p">,</span>
-<a id="__codelineno-0-266" name="__codelineno-0-266"></a>        <span class="s2">"cbar_label_color"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">label_color</span><span class="p">,</span>
-<a id="__codelineno-0-267" name="__codelineno-0-267"></a>        <span class="s2">"cbar_tick_color"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">tick_color</span><span class="p">,</span>
-<a id="__codelineno-0-268" name="__codelineno-0-268"></a>    <span class="p">}</span>
-<a id="__codelineno-0-269" name="__codelineno-0-269"></a>    <span class="n">optional</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span>
-<a id="__codelineno-0-270" name="__codelineno-0-270"></a>        <span class="s2">"cbar_label"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">label</span><span class="p">,</span>
-<a id="__codelineno-0-271" name="__codelineno-0-271"></a>        <span class="s2">"cbar_length"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">length</span><span class="p">,</span>
-<a id="__codelineno-0-272" name="__codelineno-0-272"></a>        <span class="s2">"cbar_label_size"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">label_size</span><span class="p">,</span>
-<a id="__codelineno-0-273" name="__codelineno-0-273"></a>        <span class="s2">"cbar_label_rotation"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">label_rotation</span><span class="p">,</span>
-<a id="__codelineno-0-274" name="__codelineno-0-274"></a>        <span class="s2">"cbar_label_location"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">label_location</span><span class="p">,</span>
-<a id="__codelineno-0-275" name="__codelineno-0-275"></a>        <span class="s2">"cbar_orientation"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">orientation</span><span class="p">,</span>
-<a id="__codelineno-0-276" name="__codelineno-0-276"></a>        <span class="s2">"ticks_spacing"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">ticks_spacing</span><span class="p">,</span>
-<a id="__codelineno-0-277" name="__codelineno-0-277"></a>    <span class="p">}</span>
-<a id="__codelineno-0-278" name="__codelineno-0-278"></a>    <span class="n">updates</span><span class="o">.</span><span class="n">update</span><span class="p">({</span><span class="n">k</span><span class="p">:</span> <span class="n">v</span> <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">optional</span><span class="o">.</span><span class="n">items</span><span class="p">()</span> <span class="k">if</span> <span class="n">v</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">})</span>
-<a id="__codelineno-0-279" name="__codelineno-0-279"></a>    <span class="k">return</span> <span class="n">updates</span>
+<a id="__codelineno-0-259" name="__codelineno-0-259"></a><span class="sd">    Mirrors the other grouped styling objects' `to_options`: the object</span>
+<a id="__codelineno-0-260" name="__codelineno-0-260"></a><span class="sd">    owns the translation from its own fields to the flat render options</span>
+<a id="__codelineno-0-261" name="__codelineno-0-261"></a><span class="sd">    `create_color_bar` reads. Placement fields are always emitted (so a</span>
+<a id="__codelineno-0-262" name="__codelineno-0-262"></a><span class="sd">    reused glyph's prior placement is overwritten); the caption / sizing /</span>
+<a id="__codelineno-0-263" name="__codelineno-0-263"></a><span class="sd">    orientation / tick-spacing fields are emitted only when set, leaving an</span>
+<a id="__codelineno-0-264" name="__codelineno-0-264"></a><span class="sd">    unset field at the existing default.</span>
+<a id="__codelineno-0-265" name="__codelineno-0-265"></a>
+<a id="__codelineno-0-266" name="__codelineno-0-266"></a><span class="sd">    Returns:</span>
+<a id="__codelineno-0-267" name="__codelineno-0-267"></a><span class="sd">        dict: `default_options` updates for this spec, always including</span>
+<a id="__codelineno-0-268" name="__codelineno-0-268"></a><span class="sd">            `add_colorbar=True`.</span>
+<a id="__codelineno-0-269" name="__codelineno-0-269"></a>
+<a id="__codelineno-0-270" name="__codelineno-0-270"></a><span class="sd">    Examples:</span>
+<a id="__codelineno-0-271" name="__codelineno-0-271"></a><span class="sd">        - Placement maps onto `cbar_*`; unset caption fields are omitted:</span>
+<a id="__codelineno-0-272" name="__codelineno-0-272"></a><span class="sd">            ```python</span>
+<a id="__codelineno-0-273" name="__codelineno-0-273"></a><span class="sd">            &gt;&gt;&gt; from cleopatra.styling.colorbar import ColorBar</span>
+<a id="__codelineno-0-274" name="__codelineno-0-274"></a><span class="sd">            &gt;&gt;&gt; ColorBar(location="left", inside=True).to_options()["cbar_location"]</span>
+<a id="__codelineno-0-275" name="__codelineno-0-275"></a><span class="sd">            'left'</span>
+<a id="__codelineno-0-276" name="__codelineno-0-276"></a><span class="sd">            &gt;&gt;&gt; "cbar_label" in ColorBar(location="right").to_options()</span>
+<a id="__codelineno-0-277" name="__codelineno-0-277"></a><span class="sd">            False</span>
+<a id="__codelineno-0-278" name="__codelineno-0-278"></a>
+<a id="__codelineno-0-279" name="__codelineno-0-279"></a><span class="sd">            ```</span>
+<a id="__codelineno-0-280" name="__codelineno-0-280"></a><span class="sd">    """</span>
+<a id="__codelineno-0-281" name="__codelineno-0-281"></a>    <span class="n">updates</span> <span class="o">=</span> <span class="p">{</span>
+<a id="__codelineno-0-282" name="__codelineno-0-282"></a>        <span class="s2">"add_colorbar"</span><span class="p">:</span> <span class="kc">True</span><span class="p">,</span>
+<a id="__codelineno-0-283" name="__codelineno-0-283"></a>        <span class="s2">"cbar_location"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">location</span><span class="p">,</span>
+<a id="__codelineno-0-284" name="__codelineno-0-284"></a>        <span class="s2">"cbar_inside"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">inside</span><span class="p">,</span>
+<a id="__codelineno-0-285" name="__codelineno-0-285"></a>        <span class="s2">"cbar_box"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">box</span><span class="p">,</span>
+<a id="__codelineno-0-286" name="__codelineno-0-286"></a>        <span class="s2">"cbar_label_color"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">label_color</span><span class="p">,</span>
+<a id="__codelineno-0-287" name="__codelineno-0-287"></a>        <span class="s2">"cbar_tick_color"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">tick_color</span><span class="p">,</span>
+<a id="__codelineno-0-288" name="__codelineno-0-288"></a>    <span class="p">}</span>
+<a id="__codelineno-0-289" name="__codelineno-0-289"></a>    <span class="n">optional</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span>
+<a id="__codelineno-0-290" name="__codelineno-0-290"></a>        <span class="s2">"cbar_label"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">label</span><span class="p">,</span>
+<a id="__codelineno-0-291" name="__codelineno-0-291"></a>        <span class="s2">"cbar_length"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">length</span><span class="p">,</span>
+<a id="__codelineno-0-292" name="__codelineno-0-292"></a>        <span class="s2">"cbar_label_size"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">label_size</span><span class="p">,</span>
+<a id="__codelineno-0-293" name="__codelineno-0-293"></a>        <span class="s2">"cbar_label_rotation"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">label_rotation</span><span class="p">,</span>
+<a id="__codelineno-0-294" name="__codelineno-0-294"></a>        <span class="s2">"cbar_label_location"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">label_location</span><span class="p">,</span>
+<a id="__codelineno-0-295" name="__codelineno-0-295"></a>        <span class="s2">"cbar_orientation"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">orientation</span><span class="p">,</span>
+<a id="__codelineno-0-296" name="__codelineno-0-296"></a>        <span class="s2">"ticks_spacing"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">ticks_spacing</span><span class="p">,</span>
+<a id="__codelineno-0-297" name="__codelineno-0-297"></a>    <span class="p">}</span>
+<a id="__codelineno-0-298" name="__codelineno-0-298"></a>    <span class="n">updates</span><span class="o">.</span><span class="n">update</span><span class="p">({</span><span class="n">k</span><span class="p">:</span> <span class="n">v</span> <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">optional</span><span class="o">.</span><span class="n">items</span><span class="p">()</span> <span class="k">if</span> <span class="n">v</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">})</span>
+<a id="__codelineno-0-299" name="__codelineno-0-299"></a>    <span class="k">return</span> <span class="n">updates</span>
 </code></pre></div></td></tr></table></div>
             </details>
     </div>

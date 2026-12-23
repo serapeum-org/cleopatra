@@ -745,6 +745,8 @@
       
         
       
+        
+      
     
     
     
@@ -2170,6 +2172,34 @@
     
   
     Furniture (scale bar / north arrow)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../graticule/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Graticule (lon/lat tick labels)
   
 
     
@@ -30237,8 +30267,9 @@ match the corresponding axis size.</p>
 <li><strong><code>plot(classify=Classify(scheme=..., k=...))</code></strong> — colour the raster by discrete data classes
   (a choropleth for grids) with a stepped colorbar, using the same <code>Classify</code> object the
   scatter / vector / flow / polygon glyphs take. Named schemes (<code>"quantiles"</code>,
-  <code>"equal_interval"</code>, <code>"percentiles"</code>, <code>"std_mean"</code>, <code>"natural_breaks"</code> / <code>"fisher_jenks"</code>) or
-  explicit edges (<code>Classify(scheme=[0, 10, 50, 100, 500])</code>), numpy only. <code>facet</code> / <code>animate</code>
+  <code>"equal_interval"</code>, <code>"natural_breaks"</code>, <code>"boxplot"</code>, <code>"headtail_breaks"</code>, ... — see
+  <a href="../styles-glyph/#classification-classify"><code>classify</code></a> for the full table) or explicit
+  edges (<code>Classify(scheme=[0, 10, 50, 100, 500])</code>), numpy only. <code>facet</code> / <code>animate</code>
   take the same <code>classify=</code> and resolve the classes once over the whole stack so every panel /
   frame shares them. <code>scheme="categorical"</code> is rejected for a raster.</li>
 <li><strong><code>ArrayGlyph(..., coords=(x, y))</code></strong> — plot curvilinear / non-uniform grids (1-D cell
