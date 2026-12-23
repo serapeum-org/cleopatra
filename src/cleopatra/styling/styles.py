@@ -1416,6 +1416,23 @@ def histogram_legend(
             4
 
             ```
+        - Pass bin edges to count the values per class:
+            ```python
+            >>> import matplotlib.pyplot as plt
+            >>> import numpy as np
+            >>> from cleopatra.styling.styles import histogram_legend
+            >>> fig, ax = plt.subplots()
+            >>> bars = histogram_legend(
+            ...     ax, [1.0, 2.0, 3.0, 40.0], bins=np.array([0.0, 10.0, 50.0])
+            ... )
+            >>> [int(bar.get_height()) for bar in bars]
+            [3, 1]
+
+            ```
+
+    See Also:
+        cleopatra.styling.colorbar.histogram_colorbar: Draws this histogram
+            beside a colorbar, on the same axis.
     """
     if orientation not in ("vertical", "horizontal"):
         raise ValueError(
@@ -1874,6 +1891,10 @@ def classify(
     * `"maxp"` — grow classes from quantile seeds in several (fixed-seed)
       random orders, keep the best, then refine it as the forced variant does.
 
+    Above `MAX_JENKS_N` points every Jenks-family scheme except
+    `"jenks_caspall"` finds its breaks on a quantile sample of that size and
+    emits a `UserWarning`; the breaks still span the full data range.
+
     A non-string `scheme` is treated as an explicit, already-chosen
     sequence of bin edges (sorted ascending); `k` is ignored.
 
@@ -1950,6 +1971,14 @@ def classify(
             [0.0, 5.0, 10.0]
 
             ```
+        - Head/tail breaks spend their classes on a heavy tail:
+            ```python
+            >>> from cleopatra.styling.styles import classify
+            >>> edges, _ = classify([1, 1, 2, 2, 4, 50, 300], "headtail_breaks")
+            >>> [round(float(e), 2) for e in edges]
+            [1.0, 51.43, 300.0]
+
+            ```
         - An unknown scheme name is rejected:
             ```python
             >>> from cleopatra.styling.styles import classify
@@ -1959,6 +1988,10 @@ def classify(
             ValueError: Unknown classification scheme 'rainbow'. ...
 
             ```
+
+    See Also:
+        categorize: The counterpart for distinct values rather than ranges.
+        cleopatra.styling.params.Classify: Passes a scheme to a glyph's `plot`.
     """
     finite = np.asarray(values, dtype=float)
     finite = finite[np.isfinite(finite)]
@@ -2256,7 +2289,15 @@ def _boxplot_edges(finite: np.ndarray, _k: int) -> np.ndarray:
 
 
 def _headtail_edges(finite: np.ndarray, _k: int) -> np.ndarray:
-    """Return the successive means of the ever-smaller head of the data."""
+    """Return the head/tail edges: successive means of an ever-smaller head.
+
+    Args:
+        finite: The finite-only data.
+        _k: Unused; the class count follows from the data.
+
+    Returns:
+        np.ndarray: `[min, mean, mean of the values above it, ..., max]`.
+    """
     breaks = []
     head = finite
     while head.size:
@@ -2271,7 +2312,16 @@ def _headtail_edges(finite: np.ndarray, _k: int) -> np.ndarray:
 
 
 def _maximum_breaks_edges(finite: np.ndarray, k: int) -> np.ndarray:
-    """Return edges at the midpoints of the `k - 1` widest gaps."""
+    """Return edges at the midpoints of the `k - 1` widest gaps.
+
+    Args:
+        finite: The finite-only data.
+        k: The number of classes (`>= 1`).
+
+    Returns:
+        np.ndarray: The ascending edges. There are fewer than `k + 1` when the
+            data has fewer than `k` distinct values.
+    """
     data = np.unique(finite)
     gaps = np.diff(data)
     # A stable sort resolves ties by position; dropping all but the last
@@ -2296,7 +2346,16 @@ def _pretty_number(x: float, bounds: tuple[float, float, float]) -> float:
 
 
 def _pretty_edges(finite: np.ndarray, k: int) -> np.ndarray:
-    """Return equal-width edges on round numbers that enclose the data."""
+    """Return equal-width edges on round numbers that enclose the data.
+
+    Args:
+        finite: The finite-only data.
+        k: The target number of classes (`>= 1`); the rounded step decides the
+            actual one.
+
+    Returns:
+        np.ndarray: The ascending edges, or the single value of constant data.
+    """
     lo, hi = float(finite.min()), float(finite.max())
     if lo == hi:
         return np.array([lo])
@@ -2415,7 +2474,14 @@ class _Partition:
         self._square_sum = np.concatenate([[0.0], np.cumsum(centered * centered)])
 
     def spread(self, splits: np.ndarray) -> float:
-        """Return the within-class sum of squared deviations of `splits`."""
+        """Score a partition; lower is better.
+
+        Args:
+            splits: The partition to score.
+
+        Returns:
+            float: The within-class sum of squared deviations.
+        """
         lo, hi = splits[:-1], splits[1:]
         total = self._sum[hi] - self._sum[lo]
         squares = self._square_sum[hi] - self._square_sum[lo]
@@ -2445,7 +2511,17 @@ class _Partition:
         return None
 
     def refine(self, splits: np.ndarray) -> np.ndarray:
-        """Move single values between neighbours until none lowers the spread."""
+        """Move single values between neighbours until none lowers the spread.
+
+        Every move strictly lowers the spread, so the search always ends, at a
+        local optimum that need not be the global one.
+
+        Args:
+            splits: The partition to start from; it is not modified.
+
+        Returns:
+            np.ndarray: The refined partition, with the same number of classes.
+        """
         settled = False
         while not settled:
             settled = True
@@ -2458,18 +2534,44 @@ class _Partition:
         return splits
 
     def edges(self, splits: np.ndarray) -> np.ndarray:
-        """Return `[min, *class maxima]` for `splits`."""
+        """Convert a partition to bin edges.
+
+        Args:
+            splits: The partition to convert.
+
+        Returns:
+            np.ndarray: `[min, *class maxima]`.
+        """
         return np.concatenate([self.data[:1], self.data[splits[1:] - 1]])
 
 
 def _quantile_splits(data: np.ndarray, k: int) -> np.ndarray:
-    """Return the partition of sorted `data` into (at most) `k` quantile classes."""
+    """Partition sorted data into quantile classes.
+
+    Args:
+        data: The sorted data.
+        k: The number of classes (`>= 1`).
+
+    Returns:
+        np.ndarray: The `_Partition` splits, with fewer than `k` classes when
+            repeated values make quantiles coincide.
+    """
     uppers = _quantile_edges(data, k)[1:]
     return np.unique([0, *np.searchsorted(data, uppers, side="right")])
 
 
 def _jenks_caspall_edges(finite: np.ndarray, k: int) -> np.ndarray:
-    """Return class maxima after reassigning values to the nearest median."""
+    """Reassign values to the nearest class median until nothing moves.
+
+    A value midway between two medians stays in the lower class.
+
+    Args:
+        finite: The finite-only data.
+        k: The number of classes (`>= 1`).
+
+    Returns:
+        np.ndarray: `[min, *class maxima]`.
+    """
     data = np.sort(finite)
     splits = _quantile_splits(data, k)
     for _ in range(_MAX_CASPALL_PASSES):
@@ -2485,19 +2587,34 @@ def _jenks_caspall_edges(finite: np.ndarray, k: int) -> np.ndarray:
 
 
 def _jenks_caspall_forced_edges(finite: np.ndarray, k: int) -> np.ndarray:
-    """Return class maxima after single-value moves from a quantile start."""
+    """Refine quantile classes by moving one value at a time.
+
+    Args:
+        finite: The finite-only data.
+        k: The number of classes (`>= 1`).
+
+    Returns:
+        np.ndarray: `[min, *class maxima]`.
+    """
     data = _cap_jenks_sample(np.sort(finite), "Jenks-Caspall forced", "iterative")
     partition = _Partition(data)
     return partition.edges(partition.refine(_quantile_splits(data, k)))
 
 
 def _maxp_edges(finite: np.ndarray, k: int) -> np.ndarray:
-    """Return class maxima of the best refined max-p growth.
+    """Grow classes from quantile seeds and refine the best growth.
 
     Each class starts from the value nearest a quantile and grows until it
     meets a neighbour, so between two seeds the one that grows first takes
     every value. The growth orders come from a private fixed-seed generator:
     the result is reproducible and numpy's global state is untouched.
+
+    Args:
+        finite: The finite-only data.
+        k: The number of classes (`>= 1`).
+
+    Returns:
+        np.ndarray: `[min, *class maxima]`.
     """
     data = _cap_jenks_sample(np.sort(finite), "Max-p", "iterative")
     uppers = _quantile_edges(data, k)[1:]

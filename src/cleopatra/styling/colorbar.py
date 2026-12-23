@@ -637,6 +637,20 @@ def histogram_colorbar(
             >>> plt.close(fig)
 
             ```
+        - A contour set does not carry its data, so leaving it out is an error:
+            ```python
+            >>> import matplotlib
+            >>> matplotlib.use("Agg")
+            >>> import matplotlib.pyplot as plt
+            >>> from cleopatra.styling.colorbar import histogram_colorbar
+            >>> fig, ax = plt.subplots()
+            >>> histogram_colorbar(ax.contourf([[0, 1], [2, 3]]))
+            Traceback (most recent call last):
+                ...
+            ValueError: The mappable does not carry the plotted data; pass the data as `values`.
+            >>> plt.close(fig)
+
+            ```
 
     See Also:
         cleopatra.styling.styles.colorbar_legend: The plain colorbar.

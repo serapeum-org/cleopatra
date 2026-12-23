@@ -69,6 +69,10 @@ class LonLatFormatter(Formatter):
             >>> plt.close(fig)
 
             ```
+
+    See Also:
+        cleopatra.basemap.geo.GeoMixin.add_reference_map: Labels its graticule
+            with this formatter.
     """
 
     def __init__(self, axis: str = "lon", *, style: str = "decimal"):
@@ -89,6 +93,25 @@ class LonLatFormatter(Formatter):
 
         Returns:
             str: The label, or `""` for a non-finite position.
+
+        Examples:
+            - Longitudes past the antimeridian wrap, and 180° has no hemisphere:
+                ```python
+                >>> from cleopatra.styling.graticule import LonLatFormatter
+                >>> label = LonLatFormatter("lon")
+                >>> label(190), label(180), label(0)
+                ('170°W', '180°', '0°')
+
+                ```
+            - Seconds are rounded and carried into the minutes:
+                ```python
+                >>> from cleopatra.styling.graticule import LonLatFormatter
+                >>> print(LonLatFormatter("lat", style="dms")(-33.8568))
+                33°51'24"S
+                >>> print(LonLatFormatter("lat", style="dms")(1.99999))
+                2°00'00"N
+
+                ```
         """
         if not math.isfinite(value):
             return ""

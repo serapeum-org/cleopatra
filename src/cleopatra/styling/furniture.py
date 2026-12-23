@@ -154,6 +154,15 @@ def pick_round_length(metres: float, system: str = "metric") -> tuple[float, str
             (1.0, 'AU')
 
             ```
+        - An unknown system is rejected:
+            ```python
+            >>> from cleopatra.styling.furniture import pick_round_length
+            >>> pick_round_length(1500, "nautical")
+            Traceback (most recent call last):
+                ...
+            ValueError: The unit system must be one of 'metric', 'imperial', 'astro', got 'nautical'.
+
+            ```
 
     See Also:
         ScaleBar: Its `units` option applies this to a drawn bar.
@@ -289,6 +298,41 @@ class ScaleBar:
         metres_per_unit: The ground distance one x data unit covers, used only
             with `units`. The default `1.0` suits axes in metres; pass e.g.
             `111_320 * cos(latitude)` for axes in degrees of longitude.
+
+    Examples:
+        - Caption a bar yourself; its length stays exactly what you ask for:
+            ```python
+            >>> import matplotlib
+            >>> matplotlib.use("Agg")
+            >>> import matplotlib.pyplot as plt
+            >>> from cleopatra.styling.furniture import ScaleBar, add_scale_bar
+            >>> fig, ax = plt.subplots()
+            >>> _ = ax.set_xlim(0, 100)
+            >>> bar = add_scale_bar(ax, 20, ScaleBar(label="20 µm", ticks=False))
+            >>> [text.get_text() for text in ax.texts]
+            ['20 µm']
+            >>> plt.close(fig)
+
+            ```
+        - On axes in degrees, say how many metres one degree covers:
+            ```python
+            >>> import matplotlib
+            >>> matplotlib.use("Agg")
+            >>> import matplotlib.pyplot as plt
+            >>> from cleopatra.styling.furniture import ScaleBar, add_scale_bar
+            >>> fig, ax = plt.subplots()
+            >>> _ = ax.set_xlim(0, 2)
+            >>> spec = ScaleBar(units="metric", metres_per_unit=111_320)
+            >>> bar = add_scale_bar(ax, 0.5, spec)
+            >>> [text.get_text() for text in ax.texts]
+            ['0', '25', '50', '50 km']
+            >>> plt.close(fig)
+
+            ```
+
+    See Also:
+        add_scale_bar: Draws a bar with these options.
+        pick_round_length: The rounding `units` applies.
     """
 
     label: str | None = None
@@ -400,6 +444,10 @@ def add_scale_bar(ax: Axes, length: float, spec: ScaleBar | None = None) -> Axes
             >>> plt.close(fig)
 
             ```
+
+    See Also:
+        ScaleBar: The presentation options.
+        add_north_arrow: The other piece of map furniture.
     """
     spec = spec or ScaleBar()
     location = spec.location
