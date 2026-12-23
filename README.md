@@ -198,8 +198,9 @@ graph TD
 - `ArrayGlyph`, `MeshGlyph`, `ScatterGlyph`, `VectorGlyph`, `FlowGlyph`, `PolygonGlyph`, and `HexbinGlyph` mix in
   `GeoMixin`, adding a
   settable `crs` plus one-call basemap helpers on `glyph.ax`: `add_tiles` (XYZ web-tile mosaics), `add_features` /
-  `add_relief` (Natural Earth coastlines, borders, land, ocean, rivers, lakes, and a hypsometric relief backdrop), a
-  one-call `add_reference_map` preset (`"light"`, `"dark"`, or `"auto"`), and `add_labels` for city/point labels.
+  `add_relief` (Natural Earth coastlines, borders, states, land, ocean, rivers, lakes, urban areas, cities, and a
+  hypsometric relief backdrop), a one-call `add_reference_map` preset (`"light"`, `"dark"`, or `"auto"`), and
+  `add_labels` for city/point labels.
 - `tiles` and the fixed-public-dataset `reference` layers require the `cleopatra[tiles]` extra.
 
 <p align="center">

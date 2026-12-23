@@ -999,7 +999,18 @@ class TestFeature:
         assert Feature("borders").style == {}, "Expected empty style"
 
     @pytest.mark.parametrize(
-        "layer", ["coastline", "land", "ocean", "rivers", "lakes", "borders"]
+        "layer",
+        [
+            "coastline",
+            "land",
+            "ocean",
+            "rivers",
+            "lakes",
+            "borders",
+            "states",
+            "urban_areas",
+            "populated_places",
+        ],
     )
     def test_all_known_layers_accepted(self, layer):
         """Every layer `reference.available_layers()` reports is accepted."""

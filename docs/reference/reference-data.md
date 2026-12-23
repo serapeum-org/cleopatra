@@ -6,7 +6,8 @@ The `cleopatra.basemap.reference` module draws public cartographic reference dat
 [`add_tiles`](tiles.md):
 
 - **`add_features`** — a Natural Earth vector layer: `coastline`, `borders`,
-  `land`, `ocean`, `rivers`, or `lakes`.
+  `states`, `land`, `ocean`, `rivers`, `lakes`, `urban_areas`, or
+  `populated_places`.
 - **`add_relief`** — a global hypsometric relief backdrop.
 
 Both fetch a small, **fixed public dataset** that cleopatra re-hosts as a
@@ -81,6 +82,22 @@ fig.savefig("europe.png")
 
 ![Filled land and ocean over Europe and North Africa](../images/reference/europe.png)
 
+State lines, urban areas and cities are layers too:
+
+```python
+add_features(ax, "states", "50m", colors="0.6")
+add_features(ax, "urban_areas", "50m", facecolors="orange")
+add_features(ax, "populated_places", "50m", s=12, color="crimson")
+```
+
+Natural Earth does not publish everything at every resolution:
+
+| Layer | `110m` | `50m` | `10m` |
+| --- | --- | --- | --- |
+| `states` | United States only | Australia, Brazil, Canada, China, India, Indonesia, Russia, South Africa, United States | worldwide |
+| `urban_areas` | not published (raises `ValueError`) | 2,143 areas | 11,877 areas |
+| `populated_places` | 243 places | 1,251 places | 7,342 places |
+
 If your data is in a projected CRS, pass `crs=` so the vectors are reprojected
 to match (requires `pyproj`):
 
@@ -100,12 +117,26 @@ rgb = relief("low")                          # (H, W, 3) uint8 RGB array
 `natural_earth` returns exterior rings only, which is right for line layers and
 polygon outlines. For a correct filled polygon on a non-matplotlib tier, use
 `natural_earth_polygons(layer, resolution)` on the polygon layers (`land`,
-`ocean`, `lakes`): it returns each polygon as `[exterior_ring, *hole_rings]`, so
+`ocean`, `lakes`, `urban_areas`): it returns each polygon as `[exterior_ring, *hole_rings]`, so
 ocean's continent-shaped holes and land's lake-shaped holes are preserved rather
 than filled over.
 
 ```python
 polys = natural_earth_polygons("ocean", "110m")   # list of [exterior, *holes]
+```
+
+`add_features` draws the cities as markers without names. To label them, or to
+keep only some, use `natural_earth_points`: it returns the coordinates together
+with one array per attribute (`name`, `adm0name`, `featurecla`, `scalerank`,
+`pop_max`), all in the same order:
+
+```python
+from cleopatra.basemap.geo import add_point_labels
+from cleopatra.basemap.reference import natural_earth_points
+
+lonlat, places = natural_earth_points("populated_places", "50m")
+big = places["pop_max"] > 10_000_000
+add_point_labels(ax, dict(zip(places["name"][big], lonlat[big])), color="black")
 ```
 
 To discover the valid arguments, call `available_layers()` and
@@ -115,10 +146,11 @@ To discover the valid arguments, call `available_layers()` and
 !!! note
     `add_features` / `add_relief` read the axes' current `xlim`/`ylim` and
     preserve them, so **plot your data first**. Polygon layers
-    (`land`/`ocean`/`lakes`) are drawn as a filled `PathCollection` with
+    (`land`/`ocean`/`lakes`/`urban_areas`) are drawn as a filled `PathCollection` with
     interior holes cut out (style with `facecolors` / `edgecolors` /
-    `linewidths`); line layers (`coastline`/`rivers`/`borders`) as a
-    `LineCollection` (style with `colors` / `linewidths`). Coordinates are
+    `linewidths`); line layers (`coastline`/`rivers`/`borders`/`states`) as a
+    `LineCollection` (style with `colors` / `linewidths`); `populated_places` as
+    scatter markers (style with `s` / `color` / `marker`). Coordinates are
     EPSG:4326 unless you pass `crs=`. Set `ax.set_aspect("equal")` on lon/lat
     maps so degrees render at the same scale (matplotlib's default
     `aspect="auto"` otherwise stretches the map to fill the figure).
