@@ -210,7 +210,7 @@ class TestHistogramColorbar:
         _, hist_ax = histogram_colorbar(mappable, ax=ax, bins=4)
         assert len(hist_ax.patches) == 4
 
-    def test_histogram_follows_a_limit_change(self, skewed):
+    def test_axes_stay_shared_after_a_limit_change(self, skewed):
         """Changing the colour limits keeps both axes on the same range.
 
         Args:

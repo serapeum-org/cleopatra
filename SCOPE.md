@@ -51,8 +51,8 @@ colorbars, ticks, classification, and animation.
 - `styles`: predefined line/marker styles, `Scale` transforms, `ColorScale`
   enum, `MidpointNormalize`, value→size mapping, classification (`classify`:
   quantiles, equal-interval, percentiles, std-mean, box-plot, head/tail,
-  maximum and pretty breaks, and the Jenks family — all NumPy-native), and reusable legend builders (disjoint/size/width/
-  histogram/colorbar).
+  maximum and pretty breaks, and the Jenks family — all NumPy-native), and
+  reusable legend builders (disjoint/size/width/histogram/colorbar).
 - `tiles` (optional `cleopatra[tiles]` extra): fetch + stitch web-tile
   basemaps — XYZ templates, and OGC WMS / WMTS services via the provider
   objects in `basemap.ogc`; reprojection helpers. What belongs here is the

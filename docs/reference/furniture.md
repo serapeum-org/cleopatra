@@ -49,11 +49,11 @@ four corners; `pad`, `height` and the two colours are axes-fraction / matplotlib
 ### Unit systems
 
 Give `ScaleBar` a unit system and the bar rounds itself to a readable length and writes its own
-caption. `length` then means *at most this long*: the bar is drawn at the rounded length, so the
-label always matches what is on the page.
+caption. `length` is then rounded down (or up by at most 0.5%, so 1609 m still reads "1 mi"), and
+the bar is drawn at the rounded length, so the label always matches what is on the page.
 
 ```python
-# axes in metres: at most 1700 units long, drawn as exactly one mile and captioned "1 mi"
+# axes in metres: 1700 units is rounded down, so the bar is drawn as exactly one mile and captioned "1 mi"
 add_scale_bar(ax, 1_700, ScaleBar(units="imperial"))
 
 # axes in degrees: say how many metres one x unit covers (still yours to compute)

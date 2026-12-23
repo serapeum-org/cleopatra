@@ -103,7 +103,7 @@ def _round_ground_length(metres: float, system: str) -> tuple[float, str, float]
     """
     if system not in _UNIT_SYSTEMS:
         valid = ", ".join(repr(name) for name in _UNIT_SYSTEMS)
-        raise ValueError(f"units must be one of {valid}, got {system!r}.")
+        raise ValueError(f"The unit system must be one of {valid}, got {system!r}.")
     if not np.isfinite(metres) or metres <= 0.0:
         raise ValueError(f"metres must be a finite positive number, got {metres!r}.")
     budget = metres * (1.0 + _ROUND_UP_TOLERANCE)
@@ -351,7 +351,8 @@ def add_scale_bar(ax: Axes, length: float, spec: ScaleBar | None = None) -> Axes
             scale, so call this after the data is plotted and the limits are
             final.
         length: The bar length in the axes' **x data units**. Must be finite
-            and `> 0`. With `spec.units` it is the most the bar may span.
+            and `> 0`. With `spec.units` the bar is rounded down from it (or up
+            by at most 0.5%).
         spec: The presentation options as a `ScaleBar` (label, location, pad,
             segments, colours, box, ...). `None` uses all defaults.
 

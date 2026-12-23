@@ -568,7 +568,11 @@ def histogram_colorbar(
     It is drawn on the side of the bar facing away from the tick labels. Bins
     are evenly spaced along the bar on linear, log, power and classified scales;
     a norm without an inverse (`MidpointNormalize`) gets bins of equal value
-    width instead.
+    width instead. On elongated axes the histogram is drawn shallower, to leave
+    room for the plot.
+
+    Set the colour limits before calling this: the bars are drawn once, so a
+    later `set_clim` moves the shared axis but not their bins or colours.
 
     Args:
         mappable: The artist to describe, e.g. the result of `ax.imshow`.
