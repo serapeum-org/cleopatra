@@ -558,10 +558,11 @@ def available_resolutions() -> list[str]:
 def _paths(geometry: dict) -> list[np.ndarray]:
     """Flatten a GeoJSON geometry into a list of `(N, 2)` float arrays.
 
-    A point is a single `(1, 2)` array. Polygons contribute their exterior ring only (interior holes are
-    dropped). This is the coordinate view used by `natural_earth` and the
-    line-layer renderer; the filled-polygon renderer uses `_polygons`,
-    which keeps holes. `Multi*` geometries expand to one array per part.
+    A point is a single `(1, 2)` array. Polygons contribute their exterior
+    ring only (interior holes are dropped). This is the coordinate view used
+    by `natural_earth` and the line- and point-layer renderers; the
+    filled-polygon renderer uses `_polygons`, which keeps holes. `Multi*`
+    geometries expand to one array per part.
 
     Args:
         geometry: A GeoJSON geometry object with `type` and
@@ -1079,9 +1080,9 @@ def add_features(
     `PathCollection` (so `ocean`'s continent cut-outs and islands-in-lakes
     render correctly); line layers (`coastline`/`rivers`/`borders`/`states`)
     as a `LineCollection`; and `populated_places` as scatter markers, without
-    labels (`natural_earth_points` has the names). The source data is EPSG:4326; pass `crs` to reproject
-    the geometry into the axes' CRS (requires `pyproj`). The current axis
-    limits are preserved.
+    labels (`natural_earth_points` has the names). The source data is
+    EPSG:4326; pass `crs` to reproject the geometry into the axes' CRS
+    (requires `pyproj`). The current axis limits are preserved.
 
     Args:
         ax: A matplotlib `Axes` with data already plotted.
