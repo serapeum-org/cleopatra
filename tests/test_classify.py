@@ -473,7 +473,8 @@ class TestMapclassifyBreaks:
         for data, k in ([1.0, 2.0], 5), (LOGNORMAL, 1), ([1.0, 1, 1, 2, 9], 5):
             edges, _ = classify(data, scheme, k)
             assert (np.diff(edges) > 0).all(), f"{scheme}: {edges}"
-            assert edges[0] <= min(data) and edges[-1] >= max(data), f"{edges}"
+            assert edges[0] <= min(data), f"{scheme}: {edges}"
+            assert edges[-1] >= max(data), f"{scheme}: {edges}"
         with_nan, _ = classify(np.append(LOGNORMAL, np.nan), scheme.upper())
         assert np.array_equal(with_nan, classify(LOGNORMAL, scheme)[0])
 
@@ -511,7 +512,8 @@ class TestMapclassifyBreaks:
         data = np.random.default_rng(1).lognormal(3, 1, 200)
         with pytest.warns(UserWarning, match="50-point quantile sample"):
             edges, _ = classify(data, scheme, 4)
-        assert edges[0] == data.min() and edges[-1] == data.max(), f"{edges}"
+        assert edges[0] == data.min(), f"{edges}"
+        assert edges[-1] == data.max(), f"{edges}"
 
 
 class TestSchemeEdges:

@@ -21,7 +21,7 @@ def _close_figures():
     plt.close("all")
 
 
-@pytest.fixture()
+@pytest.fixture
 def skewed():
     """Provide a right-skewed 100x100 field.
 
