@@ -145,6 +145,31 @@ class TestHistogramColorbar:
         assert getattr(ax.get_position(), across) > 0.45 * before
         assert not hist_ax.get_window_extent().overlaps(ax.get_window_extent())
 
+    @pytest.mark.parametrize("location", ["right", "bottom"])
+    def test_clears_the_plot_after_an_earlier_draw(self, skewed, location):
+        """A figure that was already drawn is laid out the same way.
+
+        Args:
+            skewed: The skewed field.
+            location: The side of the plot the colorbar is on.
+
+        Test scenario:
+            Drawing an equal-aspect image shrinks its axes, which must not be
+            mistaken for the space the colorbar is taken from.
+        """
+        size = (8, 4) if location == "bottom" else (4, 8)
+        gaps = []
+        for draw_first in (False, True):
+            fig, ax = plt.subplots(figsize=size)
+            image = ax.imshow(skewed)
+            if draw_first:
+                fig.canvas.draw()
+            _, hist_ax = histogram_colorbar(image, location=location)
+            fig.canvas.draw()
+            assert not hist_ax.get_window_extent().overlaps(ax.get_window_extent())
+            gaps.append(hist_ax.get_window_extent().bounds)
+        assert gaps[0] == pytest.approx(gaps[1])
+
     def test_horizontal_orientation(self, skewed):
         """`orientation="horizontal"` lays the bars along x.
 

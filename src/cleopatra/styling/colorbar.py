@@ -533,9 +533,12 @@ def _histogram_layout(
     axes = [parents] if isinstance(parents, Axes) else list(np.ravel(parents))
     if not axes or location not in _DEFAULT_PADS or "cax" in cbar_kw:
         return _HISTOGRAM_DEPTH, {}
-    boxes = [parent.get_window_extent() for parent in axes]
-    width = max(box.x1 for box in boxes) - min(box.x0 for box in boxes)
-    height = max(box.y1 for box in boxes) - min(box.y0 for box in boxes)
+    # The original position: a draw shrinks the active one to an image's aspect,
+    # but the colorbar takes its space from the full slot.
+    boxes = [parent.get_position(original=True) for parent in axes]
+    figure = axes[0].figure.bbox
+    width = figure.width * (max(b.x1 for b in boxes) - min(b.x0 for b in boxes))
+    height = figure.height * (max(b.y1 for b in boxes) - min(b.y0 for b in boxes))
     vertical = _implied_orientation(location) == "vertical"
     along, across = (height, width) if vertical else (width, height)
     # Matplotlib caps the thickness at `fraction` of the axes, which is what
