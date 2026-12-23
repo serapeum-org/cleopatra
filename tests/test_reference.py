@@ -38,6 +38,7 @@ from cleopatra.basemap.reference import (  # noqa: E402
     available_relief_resolutions,
     available_resolutions,
     natural_earth,
+    natural_earth_points,
     natural_earth_polygons,
     relief,
 )
@@ -79,6 +80,33 @@ def _write_layer(cache: Path, stem: str, resolution: str, geometry: dict) -> Non
         json.dump(collection, fh)
 
 
+@pytest.fixture
+def places(cache: Path) -> Path:
+    """Cache a three-city 50m populated-places asset, attributes included."""
+    rows = [
+        (12.4814, 41.8979, "Rome", "Italy", "Admin-0 capital", 0, 3339000),
+        (32.5335, 0.5835, "Bombo", "Uganda", "Admin-1 region capital", 10, 75000),
+        (-73.982, 40.752, "New York", "United States of America", "Populated place")
+        + (0, 19040000),
+    ]
+    keys = ("name", "adm0name", "featurecla", "scalerank", "pop_max")
+    collection = {
+        "type": "FeatureCollection",
+        "features": [
+            {
+                "type": "Feature",
+                "properties": dict(zip(keys, attributes, strict=True)),
+                "geometry": {"type": "Point", "coordinates": [lon, lat]},
+            }
+            for lon, lat, *attributes in rows
+        ],
+    }
+    path = cache / "ne_50m_populated_places.geojson.gz"
+    with gzip.open(path, "wt", encoding="utf-8") as fh:
+        json.dump(collection, fh)
+    return cache
+
+
 # --- discovery helpers ------------------------------------------------------
 
 
@@ -90,6 +118,9 @@ def test_available_layers():
         "rivers",
         "lakes",
         "borders",
+        "states",
+        "urban_areas",
+        "populated_places",
     ]
 
 
@@ -138,7 +169,7 @@ def test_paths_multilinestring():
 
 def test_paths_unsupported_type_raises():
     with pytest.raises(ValueError, match="Unsupported geometry type"):
-        _paths({"type": "Point", "coordinates": [0, 0]})
+        _paths({"type": "GeometryCollection", "coordinates": []})
 
 
 def test_is_4326():
@@ -195,6 +226,76 @@ def test_natural_earth_unknown_layer():
 def test_natural_earth_unknown_resolution():
     with pytest.raises(ValueError, match="Unknown resolution"):
         natural_earth("coastline", "1m")
+
+
+def test_natural_earth_reads_state_lines(cache: Path):
+    """`states` reads the admin-1 boundary-lines asset."""
+    _write_layer(
+        cache,
+        "admin_1_states_provinces_lines",
+        "50m",
+        {"type": "LineString", "coordinates": [[-104, 41], [-104, 45]]},
+    )
+    parts = natural_earth("states", "50m")
+    assert [p.tolist() for p in parts] == [[[-104, 41], [-104, 45]]]
+
+
+def test_natural_earth_places_are_single_vertex_parts(places: Path):
+    """A point layer gives one `(1, 2)` part per point."""
+    parts = natural_earth("populated_places", "50m")
+    assert [p.shape for p in parts] == [(1, 2)] * 3
+    assert parts[0].tolist() == [[12.4814, 41.8979]]
+
+
+@pytest.mark.parametrize("fetch", [natural_earth, natural_earth_polygons])
+def test_unpublished_resolution_is_rejected_before_download(
+    cache: Path, monkeypatch: pytest.MonkeyPatch, fetch
+):
+    """Natural Earth has no 110m urban areas: say so instead of failing on a 404."""
+
+    def no_download(*args, **kwargs):
+        raise AssertionError("must not try to download")
+
+    monkeypatch.setattr(reference, "_download", no_download)
+    with pytest.raises(
+        ValueError, match="'urban_areas' is not published at '110m'"
+    ) as exc:
+        fetch("urban_areas", "110m")
+    assert "['50m', '10m']" in str(exc.value), "should list what is available"
+
+
+# --- natural_earth_points ---------------------------------------------------
+
+
+def test_natural_earth_points_returns_coordinates_and_attributes(places: Path):
+    """Coordinates and attributes line up, one row per place."""
+    lonlat, attributes = natural_earth_points("populated_places", "50m")
+    assert lonlat.shape == (3, 2)
+    assert lonlat[1].tolist() == [32.5335, 0.5835]
+    assert attributes["name"].tolist() == ["Rome", "Bombo", "New York"]
+    assert attributes["pop_max"].tolist() == [3339000, 75000, 19040000]
+
+
+def test_natural_earth_points_can_be_filtered_with_a_mask(places: Path):
+    """The attribute arrays index the coordinates, e.g. to keep only capitals."""
+    lonlat, attributes = natural_earth_points("populated_places", "50m")
+    capitals = attributes["featurecla"] == "Admin-0 capital"
+    assert attributes["name"][capitals].tolist() == ["Rome"]
+    assert lonlat[capitals].tolist() == [[12.4814, 41.8979]]
+
+
+@pytest.mark.parametrize("layer", ["coastline", "land"])
+def test_natural_earth_points_rejects_other_layers(cache: Path, layer: str):
+    """Line and polygon layers have no points and are rejected before download."""
+    with pytest.raises(ValueError, match="not a point layer") as exc:
+        natural_earth_points(layer)
+    assert "['populated_places']" in str(exc.value), "should list the point layers"
+
+
+def test_natural_earth_points_unknown_layer(cache: Path):
+    """An unknown layer is rejected with the shared 'Unknown layer' message."""
+    with pytest.raises(ValueError, match="Unknown layer"):
+        natural_earth_points("continents")
 
 
 # --- natural_earth_polygons -------------------------------------------------
@@ -287,12 +388,14 @@ def test_natural_earth_polygons_aggregates_across_features(cache: Path):
     )
 
 
-@pytest.mark.parametrize("layer", ["coastline", "rivers", "borders"])
-def test_natural_earth_polygons_rejects_line_layers(cache: Path, layer: str):
-    """Line layers have no fillable interior and are rejected before download."""
+@pytest.mark.parametrize(
+    "layer", ["coastline", "rivers", "borders", "states", "populated_places"]
+)
+def test_natural_earth_polygons_rejects_other_layers(cache: Path, layer: str):
+    """Line and point layers have no interior and are rejected before download."""
     with pytest.raises(ValueError, match="not a polygon layer") as exc:
         natural_earth_polygons(layer)
-    assert "['land', 'ocean', 'lakes']" in str(exc.value), (
+    assert "['land', 'ocean', 'lakes', 'urban_areas']" in str(exc.value), (
         "the error lists the valid polygon layers"
     )
 
@@ -412,6 +515,59 @@ def test_add_features_unknown_layer():
     fig, ax = plt.subplots()
     with pytest.raises(ValueError, match="Unknown layer"):
         add_features(ax, "nope", "110m")
+    plt.close(fig)
+
+
+def test_add_features_urban_areas(cache: Path):
+    """Urban areas draw as filled polygons."""
+    _write_layer(
+        cache,
+        "urban_areas",
+        "50m",
+        {"type": "Polygon", "coordinates": [[[0, 0], [1, 0], [1, 1], [0, 0]]]},
+    )
+    fig, ax = plt.subplots()
+    add_features(ax, "urban_areas", "50m")
+    assert len(ax.collections[0].get_paths()) == 1
+    plt.close(fig)
+
+
+def test_add_features_places_draw_one_marker_each(places: Path):
+    """Places draw as markers at their coordinates, leaving the limits alone."""
+    fig, ax = plt.subplots()
+    ax.set(xlim=(-10, 40), ylim=(-5, 50))
+    assert add_features(ax, "populated_places", "50m", zorder=4) is ax
+    markers = ax.collections[0]
+    np.testing.assert_allclose(
+        markers.get_offsets(),
+        [[12.4814, 41.8979], [32.5335, 0.5835], [-73.982, 40.752]],
+    )
+    assert markers.get_zorder() == 4
+    assert ax.get_xlim() == (-10, 40), "x limits must not move to fit New York"
+    assert ax.get_ylim() == (-5, 50), "y limits must not move"
+    plt.close(fig)
+
+
+@pytest.mark.parametrize("key", ["color", "facecolors"])
+def test_add_features_places_style_overrides_default(places: Path, key: str):
+    """Marker colour and size can be overridden with the usual scatter keys."""
+    fig, ax = plt.subplots()
+    add_features(ax, "populated_places", "50m", s=25, **{key: "red"})
+    markers = ax.collections[0]
+    assert markers.get_facecolor()[0].tolist() == [1.0, 0.0, 0.0, 1.0]
+    assert markers.get_sizes().tolist() == [25]
+    plt.close(fig)
+
+
+def test_add_features_reproject_places_drops_nonfinite(cache: Path):
+    """A place on the far side of an orthographic globe is left out."""
+    pytest.importorskip("pyproj", reason="pyproj not installed (tiles extra)")
+    _write_layer(
+        cache, "populated_places", "50m", {"type": "Point", "coordinates": [180, 0]}
+    )
+    fig, ax = plt.subplots()
+    add_features(ax, "populated_places", "50m", crs="+proj=ortho +lat_0=0 +lon_0=0")
+    assert len(ax.collections[0].get_offsets()) == 0
     plt.close(fig)
 
 

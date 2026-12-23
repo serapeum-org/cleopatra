@@ -335,7 +335,8 @@ class Feature:
     Attributes:
         layer: The Natural Earth layer to draw -- one of
             `cleopatra.basemap.reference.available_layers()` (`"coastline"`,
-            `"borders"`, `"land"`, `"ocean"`, `"rivers"`, `"lakes"`).
+            `"borders"`, `"states"`, `"land"`, `"ocean"`, `"rivers"`,
+            `"lakes"`, `"urban_areas"`, `"populated_places"`).
         style: The style keywords forwarded to `add_features`.
 
     Examples:
@@ -351,7 +352,7 @@ class Feature:
             ```python
             >>> Feature("countries")
             Traceback (most recent call last):
-            ValueError: Unknown basemap feature layer 'countries'. Choose from ['coastline', 'land', 'ocean', 'rivers', 'lakes', 'borders'].
+            ValueError: Unknown basemap feature layer 'countries'. Choose from ['coastline', 'land', 'ocean', 'rivers', 'lakes', 'borders', 'states', 'urban_areas', 'populated_places'].
 
             ```
     """

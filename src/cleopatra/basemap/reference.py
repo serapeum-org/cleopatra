@@ -8,7 +8,8 @@ sibling of `cleopatra.basemap.tiles._add_tiles`:
 * `add_relief` -- a global hypsometric relief image (the
     `stock_img()` analogue).
 * `add_features` -- a Natural Earth vector layer: coastline, borders,
-    land, ocean, rivers, or lakes (the `coastlines()` analogue).
+    states, land, ocean, rivers, lakes, urban areas, or populated places
+    (the `coastlines()` analogue).
 
 Both fetch a small, **fixed public dataset** that cleopatra re-hosts as a
 dependency-light artifact, cache it on disk, and render it with
@@ -494,18 +495,25 @@ _LAYERS = {
     "rivers": ("rivers_lake_centerlines", "line"),
     "lakes": ("lakes", "polygon"),
     "borders": ("admin_0_boundary_lines_land", "line"),
+    "states": ("admin_1_states_provinces_lines", "line"),
+    "urban_areas": ("urban_areas", "polygon"),
+    "populated_places": ("populated_places", "point"),
 }
 _RESOLUTIONS = ("110m", "50m", "10m")
+
+#: Layers that Natural Earth does not publish at every resolution.
+_LAYER_RESOLUTIONS = {"urban_areas": ("50m", "10m")}
 
 #: Preprocessed (gzipped GeoJSON) layers re-hosted on a cleopatra release.
 _FEATURE_BASE_URL = _RELIEF_BASE_URL
 
 #: Per-kind default styling, merged under caller `**style` overrides. Keys
 #: match the target collection's constructor (`PathCollection` /
-#: `LineCollection`).
+#: `LineCollection`), or `Axes.scatter` for points.
 _FEATURE_STYLE = {
     "line": {"colors": "0.2", "linewidths": 0.6},
     "polygon": {"facecolors": "0.85", "edgecolors": "0.4", "linewidths": 0.4},
+    "point": {"s": 9, "color": "0.2", "linewidths": 0},
 }
 
 
@@ -520,7 +528,7 @@ def available_layers() -> list[str]:
         ```python
         >>> from cleopatra.basemap.reference import available_layers
         >>> available_layers()
-        ['coastline', 'land', 'ocean', 'rivers', 'lakes', 'borders']
+        ['coastline', 'land', 'ocean', 'rivers', 'lakes', 'borders', 'states', 'urban_areas', 'populated_places']
 
         ```
     """
@@ -529,6 +537,9 @@ def available_layers() -> list[str]:
 
 def available_resolutions() -> list[str]:
     """Return the supported Natural Earth resolutions.
+
+    Every layer is available at all of them except `urban_areas`, which
+    Natural Earth does not publish at `"110m"`.
 
     Returns:
         list[str]: `["110m", "50m", "10m"]`.
@@ -547,7 +558,7 @@ def available_resolutions() -> list[str]:
 def _paths(geometry: dict) -> list[np.ndarray]:
     """Flatten a GeoJSON geometry into a list of `(N, 2)` float arrays.
 
-    Polygons contribute their exterior ring only (interior holes are
+    A point is a single `(1, 2)` array. Polygons contribute their exterior ring only (interior holes are
     dropped). This is the coordinate view used by `natural_earth` and the
     line-layer renderer; the filled-polygon renderer uses `_polygons`,
     which keeps holes. `Multi*` geometries expand to one array per part.
@@ -560,8 +571,8 @@ def _paths(geometry: dict) -> list[np.ndarray]:
         list[numpy.ndarray]: One `(N, 2)` coordinate array per part.
 
     Raises:
-        ValueError: If the geometry type is not a (Multi)LineString or
-            (Multi)Polygon.
+        ValueError: If the geometry type is not a Point, (Multi)LineString
+            or (Multi)Polygon.
 
     Examples:
         - A polygon yields its exterior ring; holes are ignored:
@@ -592,6 +603,8 @@ def _paths(geometry: dict) -> list[np.ndarray]:
     """
     gtype = geometry["type"]
     coords = geometry["coordinates"]
+    if gtype == "Point":
+        return [np.asarray([coords], dtype=float)]
     if gtype == "LineString":
         return [np.asarray(coords, dtype=float)]
     if gtype == "MultiLineString":
@@ -688,19 +701,41 @@ def _finite_runs(arr: np.ndarray) -> list[np.ndarray]:
     return runs
 
 
+def _require_kind(layer: str, kind: str) -> None:
+    """Reject a known `layer` whose geometry is not of `kind`.
+
+    An unknown layer passes, so `_load_features` can report it with the full
+    list of layers.
+
+    Args:
+        layer: Requested layer name.
+        kind: Required geometry kind (`"polygon"` or `"point"`).
+
+    Raises:
+        ValueError: If `layer` is known and is of another kind.
+    """
+    actual = _LAYERS.get(layer, (None, kind))[1]
+    if actual != kind:
+        valid = [name for name, (_, k) in _LAYERS.items() if k == kind]
+        raise ValueError(
+            f"Layer {layer!r} is a {actual} layer, not a {kind} layer; use "
+            f"natural_earth for it. {kind.capitalize()} layers: {valid}."
+        )
+
+
 def _load_features(layer: str, resolution: str) -> list[dict]:
-    """Download/cache a layer and return its non-null GeoJSON geometries.
+    """Download/cache a layer and return its GeoJSON features.
 
     Args:
         layer: One of `available_layers()`.
         resolution: One of `available_resolutions()`.
 
     Returns:
-        list[dict]: The GeoJSON geometry objects of every feature that has
-            one.
+        list[dict]: Every GeoJSON feature that has a geometry.
 
     Raises:
-        ValueError: If `layer` or `resolution` is unknown.
+        ValueError: If `layer` or `resolution` is unknown, or Natural Earth
+            does not publish `layer` at `resolution`.
         ConnectionError: If the asset must be downloaded and the fetch
             fails.
         OSError: If the cached file cannot be parsed (the poisoned file is
@@ -712,6 +747,12 @@ def _load_features(layer: str, resolution: str) -> list[dict]:
         raise ValueError(
             f"Unknown resolution {resolution!r}. Choose from {available_resolutions()}."
         )
+    published = _LAYER_RESOLUTIONS.get(layer, _RESOLUTIONS)
+    if resolution not in published:
+        raise ValueError(
+            f"Layer {layer!r} is not published at {resolution!r}. "
+            f"Choose from {list(published)}."
+        )
     stem = _LAYERS[layer][0]
     name = f"ne_{resolution}_{stem}.geojson.gz"
     path = _download(_FEATURE_BASE_URL + name, _cache_dir() / name)
@@ -719,11 +760,7 @@ def _load_features(layer: str, resolution: str) -> list[dict]:
         with gzip.open(path, "rt", encoding="utf-8") as fh:
             collection = json.load(fh)
         features = collection["features"]
-        return [
-            feature["geometry"]
-            for feature in features
-            if feature.get("geometry") is not None
-        ]
+        return [feature for feature in features if feature.get("geometry") is not None]
     except (OSError, EOFError, ValueError, KeyError, TypeError) as e:
         path.unlink(missing_ok=True)
         raise OSError(
@@ -741,7 +778,12 @@ def natural_earth(
     with the standard library only -- no GDAL/geopandas. Coordinates are
     EPSG:4326 lon/lat. Polygon layers return exterior rings only; use
     `natural_earth_polygons` for hole-aware coordinate data, or `add_features`
-    for hole-aware filled rendering.
+    for hole-aware filled rendering. Point layers return one `(1, 2)` array per
+    point, without its name; use `natural_earth_points` for the attributes.
+
+    The `states` lines do not cover every country at the coarser resolutions:
+    Natural Earth has only the United States at `"110m"` and nine large
+    countries at `"50m"`. Use `"10m"` for the whole world.
 
     Args:
         layer: One of `available_layers()`.
@@ -753,7 +795,8 @@ def natural_earth(
             (exterior rings for polygon layers).
 
     Raises:
-        ValueError: If `layer` or `resolution` is unknown.
+        ValueError: If `layer` or `resolution` is unknown, or `layer` is not
+            published at `resolution` (`urban_areas` at `"110m"`).
         ConnectionError: If the asset must be downloaded and the fetch
             fails.
 
@@ -773,14 +816,70 @@ def natural_earth(
             >>> natural_earth("countries")
             Traceback (most recent call last):
                 ...
-            ValueError: Unknown layer 'countries'. Choose from ['coastline', 'land', 'ocean', 'rivers', 'lakes', 'borders'].
+            ValueError: Unknown layer 'countries'. Choose from ['coastline', 'land', 'ocean', 'rivers', 'lakes', 'borders', 'states', 'urban_areas', 'populated_places'].
 
             ```
     """
     parts: list[np.ndarray] = []
-    for geometry in _load_features(layer, resolution):
-        parts.extend(_paths(geometry))
+    for feature in _load_features(layer, resolution):
+        parts.extend(_paths(feature["geometry"]))
     return parts
+
+
+def natural_earth_points(
+    layer: str = "populated_places", resolution: str = "110m"
+) -> tuple[np.ndarray, dict[str, np.ndarray]]:
+    """Fetch (and cache) a Natural Earth point layer with its attributes.
+
+    `natural_earth` returns coordinates only. This also returns what each point
+    is, so a caller can label the cities or keep only some of them. All the
+    arrays share one row order, so a mask built from an attribute selects the
+    matching coordinates.
+
+    Args:
+        layer: One of the point layers in `available_layers()`; currently only
+            `"populated_places"`.
+        resolution: One of `available_resolutions()`. A finer resolution has
+            more places: 243 at `"110m"`, 1251 at `"50m"`, 7342 at `"10m"`.
+
+    Returns:
+        tuple[numpy.ndarray, dict[str, numpy.ndarray]]: The `(N, 2)` lon/lat
+            coordinates, and one length-`N` array per attribute. For
+            `populated_places` these are `name`, `adm0name` (country),
+            `featurecla` (e.g. `"Admin-0 capital"`), `scalerank` (0 is the
+            most prominent) and `pop_max` (population).
+
+    Raises:
+        ValueError: If `layer` is unknown or is not a point layer, or if
+            `resolution` is unknown.
+        ConnectionError: If the asset must be downloaded and the fetch fails.
+
+    Examples:
+        - Keep only the national capitals (downloads on first use, then reads
+            from the cache):
+            ```python
+            >>> from cleopatra.basemap.reference import natural_earth_points
+            >>> lonlat, places = natural_earth_points("populated_places", "110m")  # doctest: +SKIP
+            >>> capitals = places["featurecla"] == "Admin-0 capital"  # doctest: +SKIP
+            >>> len(lonlat), len(places["name"][capitals])  # doctest: +SKIP
+            (243, 202)
+
+            ```
+        - Other layers have no points and are rejected before any download:
+            ```python
+            >>> from cleopatra.basemap.reference import natural_earth_points
+            >>> natural_earth_points("coastline")
+            Traceback (most recent call last):
+                ...
+            ValueError: Layer 'coastline' is a line layer, not a point layer; use natural_earth for it. Point layers: ['populated_places'].
+
+            ```
+    """
+    _require_kind(layer, "point")
+    features = _load_features(layer, resolution)
+    coordinates = np.array([f["geometry"]["coordinates"] for f in features])
+    rows = [feature["properties"] for feature in features]
+    return coordinates, {key: np.array([row[key] for row in rows]) for key in rows[0]}
 
 
 def natural_earth_polygons(
@@ -796,15 +895,15 @@ def natural_earth_polygons(
     continent-shaped holes and land polygons carry lake-shaped holes, so a fill
     built from exterior rings alone paints over them.
 
-    Only the polygon layers (`land`, `ocean`, `lakes`) are accepted; the line
-    layers (`coastline`, `rivers`, `borders`) have no fillable interior, so use
+    Only the polygon layers (`land`, `ocean`, `lakes`, `urban_areas`) are
+    accepted; the line and point layers have no fillable interior, so use
     `natural_earth` for those. Coordinates are EPSG:4326 lon/lat and the ring
     winding is the source GeoJSON's (not normalised); a renderer that needs a
     specific winding should orient the rings itself, as `add_features` does.
 
     Args:
         layer: One of the polygon layers in `available_layers()` -- `"land"`,
-            `"ocean"`, or `"lakes"`.
+            `"ocean"`, `"lakes"`, or `"urban_areas"`.
         resolution: One of `available_resolutions()`
             (`"110m"`/`"50m"`/`"10m"`).
 
@@ -814,8 +913,9 @@ def natural_earth_polygons(
             polygon with no holes is a single-element list `[exterior_ring]`.
 
     Raises:
-        ValueError: If `layer` is unknown, or is a line layer rather than a
-            polygon layer; or if `resolution` is unknown.
+        ValueError: If `layer` is unknown or is not a polygon layer, if
+            `resolution` is unknown, or if `layer` is not published at
+            `resolution` (`urban_areas` at `"110m"`).
         ConnectionError: If the asset must be downloaded and the fetch fails.
 
     Examples:
@@ -837,20 +937,14 @@ def natural_earth_polygons(
             >>> natural_earth_polygons("coastline")
             Traceback (most recent call last):
                 ...
-            ValueError: Layer 'coastline' is a line layer, not a polygon layer; use natural_earth for it. Polygon layers: ['land', 'ocean', 'lakes'].
+            ValueError: Layer 'coastline' is a line layer, not a polygon layer; use natural_earth for it. Polygon layers: ['land', 'ocean', 'lakes', 'urban_areas'].
 
             ```
     """
-    kind = _LAYERS.get(layer, (None, None))[1]
-    if kind is not None and kind != "polygon":
-        polygon_layers = [name for name, (_, k) in _LAYERS.items() if k == "polygon"]
-        raise ValueError(
-            f"Layer {layer!r} is a {kind} layer, not a polygon layer; use "
-            f"natural_earth for it. Polygon layers: {polygon_layers}."
-        )
+    _require_kind(layer, "polygon")
     polygons: list[list[np.ndarray]] = []
-    for geometry in _load_features(layer, resolution):
-        polygons.extend(_polygons(geometry))
+    for feature in _load_features(layer, resolution):
+        polygons.extend(_polygons(feature["geometry"]))
     return polygons
 
 
@@ -938,6 +1032,18 @@ def _polygon_paths(geoms: list[dict], transformer: Any) -> list[MplPath]:
     return paths
 
 
+def _point_offsets(geoms: list[dict], transformer: Any) -> np.ndarray:
+    """Return point geometries as `(N, 2)` offsets.
+
+    Points are reprojected (when `transformer` is set), and those with no
+    finite position in the target CRS are dropped.
+    """
+    offsets = np.concatenate([part for g in geoms for part in _paths(g)])
+    if transformer is not None:
+        offsets = _reproject_arr(offsets, transformer)
+    return offsets[np.isfinite(offsets).all(axis=1)]
+
+
 def _compound_path(rings: list[np.ndarray]) -> MplPath | None:
     """Assemble `[exterior, *holes]` rings into one compound `Path`.
 
@@ -969,10 +1075,11 @@ def add_features(
     """Draw a Natural Earth reference layer on an Axes.
 
     The `cartopy` `ax.coastlines()` analogue. Polygon layers
-    (`land`/`ocean`/`lakes`) are drawn hole-aware as a filled
+    (`land`/`ocean`/`lakes`/`urban_areas`) are drawn hole-aware as a filled
     `PathCollection` (so `ocean`'s continent cut-outs and islands-in-lakes
-    render correctly); line layers (`coastline`/`rivers`/`borders`) as a
-    `LineCollection`. The source data is EPSG:4326; pass `crs` to reproject
+    render correctly); line layers (`coastline`/`rivers`/`borders`/`states`)
+    as a `LineCollection`; and `populated_places` as scatter markers, without
+    labels (`natural_earth_points` has the names). The source data is EPSG:4326; pass `crs` to reproject
     the geometry into the axes' CRS (requires `pyproj`). The current axis
     limits are preserved.
 
@@ -986,16 +1093,19 @@ def add_features(
         zorder: Matplotlib draw order for the layer.
         **style: Overrides merged over the per-kind defaults and
             forwarded to the underlying collection. Use polygon keys for
-            polygon layers (`facecolors`, `edgecolors`, `linewidths`) and
-            line keys for line layers (`colors`, `linewidths`).
+            polygon layers (`facecolors`, `edgecolors`, `linewidths`),
+            line keys for line layers (`colors`, `linewidths`), and
+            `Axes.scatter` keys for `populated_places` (`s`, `color`,
+            `marker`).
 
     Returns:
         matplotlib.axes.Axes: The same axes, for chaining.
 
     Raises:
         TypeError: If `ax` is not a matplotlib Axes.
-        ValueError: If `layer` or `resolution` is unknown, or `crs` is not
-            a valid CRS.
+        ValueError: If `layer` or `resolution` is unknown, `layer` is not
+            published at `resolution` (`urban_areas` at `"110m"`), or `crs`
+            is not a valid CRS.
         ImportError: If `crs` requires reprojection but `pyproj` is not
             installed.
         ConnectionError: If the asset must be downloaded and the fetch
@@ -1025,12 +1135,12 @@ def add_features(
             >>> add_features(ax, "countries")
             Traceback (most recent call last):
                 ...
-            ValueError: Unknown layer 'countries'. Choose from ['coastline', 'land', 'ocean', 'rivers', 'lakes', 'borders'].
+            ValueError: Unknown layer 'countries'. Choose from ['coastline', 'land', 'ocean', 'rivers', 'lakes', 'borders', 'states', 'urban_areas', 'populated_places'].
 
             ```
     """
     _validate_axes(ax)
-    geoms = _load_features(layer, resolution)
+    geoms = [feature["geometry"] for feature in _load_features(layer, resolution)]
     transformer = None if _is_4326(crs) else _make_transformer(crs)  # type: ignore[arg-type]
 
     kind = _LAYERS[layer][1]
@@ -1038,16 +1148,19 @@ def add_features(
 
     xlim, ylim = ax.get_xlim(), ax.get_ylim()
     collection: Any
-    if kind == "polygon":
+    if kind == "point":
+        ax.scatter(*_point_offsets(geoms, transformer).T, zorder=zorder, **opts)
+    elif kind == "polygon":
         collection = PathCollection(
             _polygon_paths(geoms, transformer), zorder=zorder, **opts
         )
         collection.set_transform(ax.transData)
+        ax.add_collection(collection)
     else:
         collection = LineCollection(
             _line_segments(geoms, transformer), zorder=zorder, **opts
         )
-    ax.add_collection(collection)
+        ax.add_collection(collection)
     ax.set_xlim(xlim)
     ax.set_ylim(ylim)
     return ax
