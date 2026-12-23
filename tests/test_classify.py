@@ -425,6 +425,17 @@ class TestMapclassifyBreaks:
         assert len(headtail) < len(quantiles), f"{headtail} vs {quantiles}"
         assert (headtail[1:-1] > np.median(SKEWED)).all(), f"Got {headtail}"
 
+    def test_headtail_stops_on_values_equal_up_to_rounding(self):
+        """Top values that differ only by float noise do not loop forever.
+
+        Test scenario:
+            The mean of 3.3, 3.3 and 1.1 + 2.2 rounds to below all three, so
+            splitting there leaves the head unchanged.
+        """
+        edges, _ = classify([1.0, 2.0, 1.1 + 2.2, 3.3, 3.3], "headtail_breaks")
+        assert edges[0] == 1.0, f"{edges}"
+        assert edges[-1] == 1.1 + 2.2, f"{edges}"
+
     @pytest.mark.parametrize("data", [SKEWED, TWO_TAILED, LOGNORMAL])
     @pytest.mark.parametrize("scheme", ["jenks_caspall_forced", "maxp"])
     def test_local_searches_sit_between_quantiles_and_optimum(self, scheme, data):

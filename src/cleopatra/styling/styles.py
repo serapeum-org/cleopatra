@@ -2259,9 +2259,14 @@ def _headtail_edges(finite: np.ndarray, _k: int) -> np.ndarray:
     """Return the successive means of the ever-smaller head of the data."""
     breaks = []
     head = finite
-    while head.size and head.min() < head.max():
-        breaks.append(float(head.mean()))
-        head = head[head > breaks[-1]]
+    while head.size:
+        mean = float(head.mean())
+        above = head[head > mean]
+        # Nothing above: all equal. Everything above: equal up to rounding.
+        if above.size in (0, head.size):
+            break
+        breaks.append(mean)
+        head = above
     return _clip_breaks(finite, breaks)
 
 
