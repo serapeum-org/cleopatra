@@ -11,8 +11,9 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pytest
 from matplotlib.collections import PolyCollection
-from matplotlib.container import BarContainer
+from matplotlib.container import BarContainer, ErrorbarContainer
 from matplotlib.lines import Line2D
+from matplotlib.patches import StepPatch
 
 from cleopatra.glyphs.primitives.line_glyph import LINE_DEFAULT_OPTIONS, LineGlyph
 from cleopatra.styling.params import DataStyle
@@ -463,3 +464,230 @@ class TestConstructionTimeAlphaCollision:
         assert "alpha_range" not in glyph._explicit_options, (
             f"a dropped key must not be recorded; got {sorted(glyph._explicit_options)}"
         )
+
+
+@pytest.fixture()
+def series5():
+    """A single 1D series of five points.
+
+    Returns:
+        tuple[np.ndarray, np.ndarray]: x = 0..4 and a five-point y.
+    """
+    return np.arange(5), np.array([1.0, 3.0, 2.0, 4.0, 3.5])
+
+
+class TestLineGlyphErrorbar:
+    """Tests for LineGlyph.errorbar."""
+
+    def test_returns_errorbar_container(self, series5):
+        """A symmetric yerr yields an ErrorbarContainer with y errors.
+
+        Test scenario:
+            The canonical Digital-Earth call `LineGlyph(x, y).errorbar(yerr=0.5)`
+            must return `(fig, ax, ErrorbarContainer)` with vertical error.
+        """
+        x, y = series5
+
+        fig, ax, container = LineGlyph(x, y).errorbar(yerr=0.5)
+
+        assert isinstance(container, ErrorbarContainer)
+        assert container.has_yerr
+        assert not container.has_xerr
+
+    def test_xerr_and_yerr_together(self, series5):
+        """Both xerr and yerr populate the container.
+
+        Test scenario:
+            Passing both error kinds forwards them to `Axes.errorbar`.
+        """
+        x, y = series5
+
+        _, _, container = LineGlyph(x, y).errorbar(yerr=0.5, xerr=0.1)
+
+        assert container.has_xerr
+        assert container.has_yerr
+
+    def test_color_applies_to_line(self, series5):
+        """The color argument colours the central line.
+
+        Test scenario:
+            `color="#123456"` must reach the drawn line, mirroring `line`.
+        """
+        x, y = series5
+
+        _, _, container = LineGlyph(x, y).errorbar(yerr=0.5, color="#123456")
+
+        line = container.lines[0]
+        assert line.get_color() == "#123456"
+
+    def test_2d_y_raises(self):
+        """A 2D y is rejected (errorbar is single-series).
+
+        Test scenario:
+            errorbar has no meaning for several stacked series, so a 2D y
+            raises before reaching matplotlib.
+        """
+        x = np.arange(5)
+
+        with pytest.raises(ValueError, match="errorbar requires 1D y"):
+            LineGlyph(x, np.zeros((5, 2))).errorbar(yerr=0.5)
+
+
+class TestLineGlyphStep:
+    """Tests for LineGlyph.step."""
+
+    def test_single_series_returns_one_line(self, series5):
+        """1D y draws exactly one step line.
+
+        Test scenario:
+            `step(where="post")` returns `(fig, ax, [Line2D])` for 1D y.
+        """
+        x, y = series5
+
+        fig, ax, lines = LineGlyph(x, y).step(where="post")
+
+        assert len(lines) == 1
+        assert isinstance(lines[0], Line2D)
+
+    def test_2d_y_draws_one_line_per_column(self, series5):
+        """2D y draws one step line per series.
+
+        Test scenario:
+            Two stacked columns draw two step lines, matching `line`.
+        """
+        x, y = series5
+
+        _, _, lines = LineGlyph(x, np.column_stack([y, y + 1.0])).step()
+
+        assert len(lines) == 2
+
+    def test_where_is_forwarded(self, series5):
+        """The `where` argument reaches matplotlib (drawstyle recorded).
+
+        Test scenario:
+            `where="mid"` must set the line's step drawstyle to steps-mid.
+        """
+        x, y = series5
+
+        _, _, lines = LineGlyph(x, y).step(where="mid")
+
+        assert lines[0].get_drawstyle() == "steps-mid"
+
+
+class TestLineGlyphStairs:
+    """Tests for LineGlyph.stairs."""
+
+    def test_returns_step_patch(self, series5):
+        """Default (unit) bins draw a StepPatch.
+
+        Test scenario:
+            `stairs()` over five bin values returns `(fig, ax, StepPatch)`.
+        """
+        x, y = series5
+
+        fig, ax, patch = LineGlyph(x, y).stairs()
+
+        assert isinstance(patch, StepPatch)
+        assert patch.get_path().vertices.shape[0] > 0
+
+    def test_explicit_edges_accepted(self, series5):
+        """An N+1 edge array is accepted.
+
+        Test scenario:
+            Five bin values with six edges draw without error.
+        """
+        x, y = series5
+
+        _, _, patch = LineGlyph(x, y).stairs(edges=np.arange(6))
+
+        assert isinstance(patch, StepPatch)
+
+    def test_wrong_edge_count_raises(self, series5):
+        """Edges that are not len(y)+1 are rejected.
+
+        Test scenario:
+            Four edges for five values cannot define the bins, so stairs
+            raises before reaching matplotlib.
+        """
+        x, y = series5
+
+        with pytest.raises(ValueError, match=r"edges must have len\(y\) \+ 1"):
+            LineGlyph(x, y).stairs(edges=np.arange(4))
+
+    def test_2d_y_raises(self):
+        """A 2D y is rejected (stairs takes a single set of bin values).
+
+        Test scenario:
+            stairs draws one step outline, so a 2D y raises.
+        """
+        x = np.arange(5)
+
+        with pytest.raises(ValueError, match="stairs requires 1D y"):
+            LineGlyph(x, np.zeros((5, 2))).stairs()
+
+
+class TestLineGlyphStackplot:
+    """Tests for LineGlyph.stackplot."""
+
+    def test_explicit_series_list(self):
+        """An explicit list of series stacks one area each.
+
+        Test scenario:
+            Three 1D arrays over a shared x produce three PolyCollections.
+        """
+        x = np.arange(4)
+        ys = [
+            np.array([1, 2, 3, 4]),
+            np.array([2, 1, 2, 1]),
+            np.array([1, 1, 1, 1]),
+        ]
+
+        fig, ax, areas = LineGlyph(x, np.zeros(4)).stackplot(ys=ys)
+
+        assert len(areas) == 3
+        assert all(isinstance(a, PolyCollection) for a in areas)
+
+    def test_columns_of_constructor_y_when_ys_omitted(self):
+        """Without `ys`, the columns of a 2D construction y are stacked.
+
+        Test scenario:
+            A 2D `y` `(n_points, n_series)` stacks its columns, mirroring
+            how `line` treats 2D y.
+        """
+        x = np.arange(4)
+        y2d = np.column_stack(
+            [np.array([1, 2, 3, 4]), np.array([2, 1, 2, 1])]
+        )
+
+        _, _, areas = LineGlyph(x, y2d).stackplot()
+
+        assert len(areas) == 2
+
+    def test_labels_and_colors_forwarded(self):
+        """labels and colors reach matplotlib without the None-labels crash.
+
+        Test scenario:
+            matplotlib's stackplot rejects `labels=None`; the wrapper must
+            translate the default and still forward explicit labels/colors.
+        """
+        x = np.arange(4)
+
+        _, ax, areas = LineGlyph(x, np.zeros(4)).stackplot(
+            ys=[np.ones(4), np.ones(4)], labels=["a", "b"], colors=["r", "g"]
+        )
+
+        assert len(areas) == 2
+        assert ax.get_legend_handles_labels()[1] == ["a", "b"]
+
+    def test_two_d_ys_argument_treated_as_rows(self):
+        """A 2D `ys` argument stacks its rows (matplotlib convention).
+
+        Test scenario:
+            Passing `ys` as a `(n_series, n_points)` array stacks each row.
+        """
+        x = np.arange(4)
+        ys = np.array([[1, 2, 3, 4], [2, 1, 2, 1]])
+
+        _, _, areas = LineGlyph(x, np.zeros(4)).stackplot(ys=ys)
+
+        assert len(areas) == 2

@@ -1,11 +1,13 @@
 """Line, bar, and band visualization.
 
 Provides `LineGlyph` for the non-colour-mapped 1D plot family: line and
-marker series (`line`), bar charts (`bar`), and filled bands between two
-curves (`fill_between`, used for envelopes / quantile spreads). Unlike
-the colour-by-value glyphs, `LineGlyph` does not use the scalar-mapping
-pipeline; it subclasses `Glyph` for the figure/axes lifecycle and the
-shared style options.
+marker series (`line`), bar charts (`bar`), filled bands between two
+curves (`fill_between`, used for envelopes / quantile spreads), error
+bars (`errorbar`), step lines (`step`), piecewise-constant stairs
+(`stairs`), and stacked areas (`stackplot`). Unlike the colour-by-value
+glyphs, `LineGlyph` does not use the scalar-mapping pipeline; it
+subclasses `Glyph` for the figure/axes lifecycle and the shared style
+options.
 
 Examples:
     - Plot a single line series:
@@ -32,9 +34,10 @@ from __future__ import annotations
 import numpy as np
 from matplotlib.axes import Axes
 from matplotlib.collections import PolyCollection
-from matplotlib.container import BarContainer
+from matplotlib.container import BarContainer, ErrorbarContainer
 from matplotlib.figure import Figure
 from matplotlib.lines import Line2D
+from matplotlib.patches import StepPatch
 
 from cleopatra.glyphs.base.glyph import Glyph, _root_figure
 from cleopatra.styling.colors import add_line_glow, resolve_glow_options
@@ -54,10 +57,13 @@ LINE_DEFAULT_OPTIONS = STYLE_DEFAULTS | LINE_DEFAULT_OPTIONS
 class LineGlyph(Glyph):
     """Visualization class for line, bar, and band plots.
 
-    Wraps `Axes.plot`, `Axes.bar`, and `Axes.fill_between`. For `line`
+    Wraps `Axes.plot`, `Axes.bar`, `Axes.fill_between`, `Axes.errorbar`,
+    `Axes.step`, `Axes.stairs`, and `Axes.stackplot`. For `line`, `step`
     (and `fill_between`), `y` may be 1D (a single series) or 2D
-    `(n_points, n_series)` — one series per column. `bar` accepts only a
-    1D `y` (a single series) and raises `ValueError` for 2D input.
+    `(n_points, n_series)` — one series per column. `bar`, `errorbar`,
+    and `stairs` accept only a 1D `y` (a single series) and raise
+    `ValueError` for 2D input. `stackplot` stacks the columns of a 2D `y`
+    (or an explicit list of series).
     Styling comes from the shared options (`color_1`, `line_width`,
     `marker`, `linestyle`, `alpha`).
 
@@ -381,3 +387,300 @@ class LineGlyph(Glyph):
         band = ax.fill_between(self.x, self.y, y2, color=color, alpha=alpha, **kwargs)
         self._apply_title(ax, title)
         return self.fig, ax, band
+
+    def errorbar(
+        self,
+        yerr: float | np.ndarray | None = None,
+        xerr: float | np.ndarray | None = None,
+        ax: Axes | None = None,
+        title: str | None = None,
+        label: str | None = None,
+        color=None,
+        alpha: float | None = None,
+        **kwargs,
+    ) -> tuple[Figure, Axes, ErrorbarContainer]:
+        """Draw a series with error bars via `Axes.errorbar`.
+
+        Plots `y` against `x` with symmetric or asymmetric error bars.
+        `yerr` / `xerr` follow matplotlib's convention: a scalar (one
+        value for every point), a 1D array (per-point symmetric error),
+        or a `(2, N)` array (lower/upper asymmetric error). Requires 1D
+        `y`.
+
+        Args:
+            yerr: Vertical error, scalar / 1D / `(2, N)`. Default None.
+            xerr: Horizontal error, scalar / 1D / `(2, N)`. Default None.
+            ax: Axes to draw on. Falls back to the construction axes or
+                a new figure/axes.
+            title: Plot title override.
+            label: Legend label for the series.
+            color (color-like): Marker/line/bar colour. Defaults to the `color_1`
+                option.
+            alpha: Opacity for this call. Defaults to None, which keeps the
+                glyph's `alpha` option. Pass it here rather than in `**kwargs`
+                (which would collide with the option-sourced alpha).
+            **kwargs (Any): Forwarded to `Axes.errorbar` (e.g. `fmt`,
+                `capsize`, `elinewidth`).
+
+        Returns:
+            tuple[Figure, Axes, ErrorbarContainer]: The figure, the axes,
+                and the errorbar container (line, caps, and bar segments).
+
+        Raises:
+            ValueError: If `y` is not 1D (a single series).
+
+        Examples:
+            - Symmetric vertical error bars on a single series:
+                ```python
+                >>> import numpy as np
+                >>> from cleopatra.glyphs.primitives.line_glyph import LineGlyph
+                >>> x = np.arange(5)
+                >>> y = np.array([1.0, 3.0, 2.0, 4.0, 3.5])
+                >>> fig, ax, container = LineGlyph(x, y).errorbar(yerr=0.5)
+                >>> bool(container.has_yerr)
+                True
+
+                ```
+        """
+        if self.y.ndim != 1:
+            raise ValueError(
+                f"errorbar requires 1D y (a single series); got {self.y.ndim}D."
+            )
+        ax = self._resolve_ax(ax)
+        opts = self.default_options
+        color = color if color is not None else opts["color_1"]
+        alpha = alpha if alpha is not None else opts["alpha"]
+        container = ax.errorbar(
+            self.x,
+            self.y,
+            yerr=yerr,
+            xerr=xerr,
+            color=color,
+            alpha=alpha,
+            label=label,
+            **kwargs,
+        )
+        self._apply_title(ax, title)
+        return self.fig, ax, container
+
+    def step(
+        self,
+        where: str = "pre",
+        ax: Axes | None = None,
+        title: str | None = None,
+        label: str | list[str] | None = None,
+        color=None,
+        alpha: float | None = None,
+        **kwargs,
+    ) -> tuple[Figure, Axes, list[Line2D]]:
+        """Draw piecewise-constant step line(s) via `Axes.step`.
+
+        Like `line`, but the series is drawn as horizontal steps joined
+        by vertical risers rather than sloped segments. `y` may be 1D (a
+        single series) or 2D `(n_points, n_series)` — one step line per
+        column.
+
+        Args:
+            where: Where the step occurs relative to each x — `"pre"`,
+                `"post"`, or `"mid"`. Default `"pre"`.
+            ax: Axes to draw on. Falls back to the construction axes or
+                a new figure/axes.
+            title: Plot title override.
+            label: Legend label(s); a single string for 1D `y` or one
+                per series for 2D `y`.
+            color (color-like): Line colour (single-series only). Defaults to the
+                `color_1` option.
+            alpha: Line opacity for this call. Defaults to None, which keeps the
+                glyph's `alpha` option. Pass it here rather than in `**kwargs`
+                (which would collide with the option-sourced alpha).
+            **kwargs (Any): Forwarded to `Axes.step`.
+
+        Returns:
+            tuple[Figure, Axes, list[Line2D]]: The figure, the axes, and
+                the list of drawn step lines (one per series).
+
+        Examples:
+            - A single step series with post-step placement:
+                ```python
+                >>> import numpy as np
+                >>> from cleopatra.glyphs.primitives.line_glyph import LineGlyph
+                >>> x = np.arange(5)
+                >>> y = np.array([1.0, 3.0, 2.0, 4.0, 3.5])
+                >>> fig, ax, lines = LineGlyph(x, y).step(where="post")
+                >>> len(lines)
+                1
+
+                ```
+        """
+        ax = self._resolve_ax(ax)
+        opts = self.default_options
+        color = color if color is not None else opts["color_1"]
+        alpha = alpha if alpha is not None else opts["alpha"]
+        series = self._series()
+        labels = label if isinstance(label, (list, tuple)) else [label] * len(series)
+        lines: list[Line2D] = []
+        for col, lab in zip(series, labels):
+            drawn = ax.step(
+                self.x,
+                col,
+                where=where,
+                alpha=alpha,
+                label=lab,
+                **({"color": color} if len(series) == 1 else {}),
+                **kwargs,
+            )
+            lines.extend(drawn)
+        self._apply_title(ax, title)
+        return self.fig, ax, lines
+
+    def stairs(
+        self,
+        edges: np.ndarray | None = None,
+        ax: Axes | None = None,
+        title: str | None = None,
+        label: str | None = None,
+        color=None,
+        alpha: float | None = None,
+        **kwargs,
+    ) -> tuple[Figure, Axes, StepPatch]:
+        """Draw a piecewise-constant stair plot via `Axes.stairs`.
+
+        Treats `y` as `N` bin values and draws them as a step outline
+        (the histogram-step idiom). `edges` gives the `N + 1` bin
+        boundaries; when omitted, unit bins `0..N` are used. (The glyph's
+        `x` is not reused as the edges — the constructor requires
+        `len(x) == len(y)`, so `x` can never be the `N + 1` edge array.)
+        Requires 1D `y`.
+
+        Args:
+            edges: The `N + 1` bin edges. Default None (use unit bins
+                `0..N`).
+            ax: Axes to draw on. Falls back to the construction axes or
+                a new figure/axes.
+            title: Plot title override.
+            label: Legend label for the stair outline.
+            color (color-like): Outline/fill colour. Defaults to the `color_1`
+                option.
+            alpha: Opacity for this call. Defaults to None, which keeps the
+                glyph's `alpha` option. Pass it here rather than in `**kwargs`
+                (which would collide with the option-sourced alpha).
+            **kwargs (Any): Forwarded to `Axes.stairs` (e.g. `fill`,
+                `orientation`, `baseline`).
+
+        Returns:
+            tuple[Figure, Axes, StepPatch]: The figure, the axes, and the
+                drawn step patch.
+
+        Raises:
+            ValueError: If `y` is not 1D, or if `edges` (or a derived
+                edge array) does not have exactly `len(y) + 1` elements.
+
+        Examples:
+            - Five bin values drawn as a stair outline with unit bins:
+                ```python
+                >>> import numpy as np
+                >>> from cleopatra.glyphs.primitives.line_glyph import LineGlyph
+                >>> y = np.array([1.0, 3.0, 2.0, 4.0, 3.5])
+                >>> fig, ax, patch = LineGlyph(np.arange(5), y).stairs()
+                >>> patch.get_path().vertices.shape[0] > 0
+                True
+
+                ```
+        """
+        if self.y.ndim != 1:
+            raise ValueError(
+                f"stairs requires 1D y (bin values); got {self.y.ndim}D."
+            )
+        n = self.y.shape[0]
+        if edges is not None:
+            edges = np.asarray(edges)
+            if edges.shape[0] != n + 1:
+                raise ValueError(
+                    f"edges must have len(y) + 1 = {n + 1} elements; got "
+                    f"{edges.shape[0]}."
+                )
+        ax = self._resolve_ax(ax)
+        opts = self.default_options
+        color = color if color is not None else opts["color_1"]
+        alpha = alpha if alpha is not None else opts["alpha"]
+        patch = ax.stairs(
+            self.y,
+            edges,
+            color=color,
+            alpha=alpha,
+            label=label,
+            **kwargs,
+        )
+        self._apply_title(ax, title)
+        return self.fig, ax, patch
+
+    def stackplot(
+        self,
+        ys: np.ndarray | list[np.ndarray] | None = None,
+        labels: list[str] | None = None,
+        ax: Axes | None = None,
+        title: str | None = None,
+        colors: list | None = None,
+        alpha: float | None = None,
+        **kwargs,
+    ) -> tuple[Figure, Axes, list[PolyCollection]]:
+        """Draw a stacked area chart via `Axes.stackplot`.
+
+        Stacks several y-series on top of one another over the shared
+        `x`. By default the series are the columns of the glyph's `y`
+        (so a 2D `y` `(n_points, n_series)` stacks its columns); pass
+        `ys` as an explicit list of 1D arrays (each matching `x`) to
+        stack a different set.
+
+        Args:
+            ys: Explicit list of 1D series to stack (each matching `x`),
+                or a 2D array `(n_series, n_points)`. Default None (use
+                the columns of the glyph's `y`).
+            labels: Legend label per stacked series. Default None.
+            ax: Axes to draw on. Falls back to the construction axes or
+                a new figure/axes.
+            title: Plot title override.
+            colors (list of color-like): One colour per series. Default None (use
+                the axes' colour cycle).
+            alpha: Fill opacity for this call. Defaults to None, which keeps the
+                glyph's `alpha` option. Pass it here rather than in `**kwargs`
+                (which would collide with the option-sourced alpha).
+            **kwargs (Any): Forwarded to `Axes.stackplot` (e.g.
+                `baseline`).
+
+        Returns:
+            tuple[Figure, Axes, list[PolyCollection]]: The figure, the
+                axes, and the stacked area collections (one per series).
+
+        Examples:
+            - Stack three unit-width series over a shared x:
+                ```python
+                >>> import numpy as np
+                >>> from cleopatra.glyphs.primitives.line_glyph import LineGlyph
+                >>> x = np.arange(4)
+                >>> ys = [np.array([1, 2, 3, 4]), np.array([2, 1, 2, 1]), np.array([1, 1, 1, 1])]
+                >>> fig, ax, areas = LineGlyph(x, np.zeros(4)).stackplot(ys=ys)
+                >>> len(areas)
+                3
+
+                ```
+        """
+        ax = self._resolve_ax(ax)
+        opts = self.default_options
+        alpha = alpha if alpha is not None else opts["alpha"]
+        if ys is None:
+            series: list[np.ndarray] = self._series()
+        elif isinstance(ys, np.ndarray) and ys.ndim == 2:
+            series = [ys[i] for i in range(ys.shape[0])]
+        else:
+            series = [np.asarray(s) for s in ys]
+        areas = ax.stackplot(
+            self.x,
+            *series,
+            labels=labels if labels is not None else (),
+            alpha=alpha,
+            **({"colors": colors} if colors is not None else {}),
+            **kwargs,
+        )
+        self._apply_title(ax, title)
+        return self.fig, ax, areas
