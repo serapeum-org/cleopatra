@@ -14,6 +14,8 @@ geometry). It has two layers:
       - `night_polygon(when, ...)` — the filled night region as lon/lat rings, closed along the dark
         pole's edge when a pole is in darkness and otherwise split at the antimeridian so a flat map
         does not get a band smeared across the whole world.
+      - `solar_altitude(lon, lat, when)` — the sun's height above the horizon in degrees, per point.
+      - `night_mask(lon, lat, when, ...)` — a boolean array, `True` where it is night.
       - `tissot_circles(lons, lats, radius_m, ...)` — geodesic circles in lon/lat, with one ground
         radius for all of them (a Tissot indicatrix) or one per centre (points drawn at their real
         size, such as a sampling radius).

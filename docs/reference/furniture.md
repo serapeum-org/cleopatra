@@ -82,14 +82,17 @@ filled arrow), `"needle"` (a two-tone compass needle) or `"rose"` (a four-point 
 
 ## GeoMixin sugar
 
-The six geographic glyphs (`ArrayGlyph`, `MeshGlyph`, `VectorGlyph`, `FlowGlyph`, `PolygonGlyph`,
-`ScatterGlyph`) expose thin methods next to `add_tiles` / `add_features` / `add_labels`, so you
+The seven geographic glyphs (`ArrayGlyph`, `MeshGlyph`, `VectorGlyph`, `FlowGlyph`, `PolygonGlyph`,
+`ScatterGlyph`, `HexbinGlyph`) expose thin methods next to `add_tiles` / `add_features` / `add_labels`, so you
 can decorate a glyph without importing the free functions or repeating the axes:
 
 ```python
+from cleopatra.glyphs.gridded.array_glyph import ArrayGlyph
+
+glyph = ArrayGlyph(np.random.default_rng(0).random((50, 50)), extent=[0, 0, 500_000, 500_000])
 glyph.plot()
 glyph.add_scale_bar(100_000, ScaleBar(label="100 km", location="lower left"))
-glyph.add_north_arrow(grid_convergence_deg, NorthArrow(style="needle"))
+glyph.add_north_arrow(2.5, NorthArrow(style="needle"))
 ```
 
 The free functions stay the API; the methods only supply the glyph's axes.

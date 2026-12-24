@@ -49,7 +49,7 @@ def publication_map(
     Args:
         data: The 2-D field to map.
         coords: Optional `(lon, lat)` 1-D vectors (required for `projection`).
-        extent: Optional `[xmin, xmax, ymin, ymax]` for an extent-based render
+        extent: Optional `[xmin, ymin, xmax, ymax]` for an extent-based render
             (mutually exclusive with `coords`).
         style: A `cleopatra.styling.colors.DATA_STYLES` preset name (e.g.
             `"temperature_2m"`). Takes precedence over `cmap`.

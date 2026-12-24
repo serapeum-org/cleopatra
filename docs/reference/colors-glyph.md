@@ -2,8 +2,8 @@
 
 The `cleopatra.styling.colors` module provides the `Colors` class for working with colors
 — converting between formats (hex, RGB), validating color values, and getting the
-type of color — plus the composable **"haze" data-style** helpers: ready-made
-colormaps, value-tied alpha rendering, and a one-call multi-layer preset.
+type of color — plus the named **data-style presets**, colormap lookup, unit
+conversion, value-tied alpha rendering, and the line glow.
 
 ## Colors Class
 
@@ -11,6 +11,60 @@ The `Colors` class converts between different color formats (hex, RGB), validate
 color values, extracts colour ramps from images, and builds matplotlib colormaps.
 
 ::: cleopatra.styling.colors.Colors
+    options:
+      show_root_heading: true
+      show_source: true
+      heading_level: 3
+
+## Data-style presets
+
+`DATA_STYLES` holds about 200 named presets: temperature, precipitation, wind, ocean, air quality, radar and
+satellite, topography, and scientific colormaps. A preset sets the colormap, the value limits or class breaks, and
+the legend. Pass its name to a glyph:
+
+```python
+import numpy as np
+from cleopatra.glyphs.gridded.array_glyph import ArrayGlyph
+from cleopatra.styling.colors import DATA_STYLES, style_for_parameter
+from cleopatra.styling.params import DataStyle
+
+sorted(DATA_STYLES)[:3]          # browse the preset names
+style_for_parameter("2t")        # 'temperature_2m' -- look one up by GRIB short name
+
+field = np.random.default_rng(0).random((20, 30)) * 30
+fig, ax = ArrayGlyph(field).plot(data_style=DataStyle(style="temperature_2m"))
+```
+
+::: cleopatra.styling.colors.style_for_parameter
+    options:
+      show_root_heading: true
+      show_source: true
+      heading_level: 3
+
+::: cleopatra.styling.colors.convert_units
+    options:
+      show_root_heading: true
+      show_source: true
+      heading_level: 3
+
+## Colormap lookup
+
+`resolve_colormap` turns a name into a matplotlib colormap. A name with a colon, such as `"cmocean:thermal"` or
+`"cmasher:ember"`, is looked up in the optional `cleopatra[science-colors]` extra; every other name goes straight to
+matplotlib. The glyphs' `cmap=` accepts the same names.
+
+::: cleopatra.styling.colors.resolve_colormap
+    options:
+      show_root_heading: true
+      show_source: true
+      heading_level: 3
+
+## Line glow
+
+`LineGlyph(..., glow=True)` and `FlowGlyph(..., glow=True)` add a neon halo. `add_line_glow` does the same for lines on
+any axes.
+
+::: cleopatra.styling.colors.add_line_glow
     options:
       show_root_heading: true
       show_source: true
@@ -25,7 +79,7 @@ style on a flat map or an orthographic globe.
 
 - `HAZE_COLORMAPS` — ready `LinearSegmentedColormap` objects (`"organic_matter"`,
   `"dust"`); white → saturated hue, not registered in matplotlib's global registry.
-- `DATA_STYLES` — named data-style presets; `"haze"` maps each layer to a colormap,
+- `DATA_STYLES["haze"]` — the multi-layer preset: it maps each layer to a colormap,
   label, and value/alpha limits.
 - `alpha_scaled_image` — draw a 2D array with `imshow` where low values fade to
   transparent (NaN is always fully transparent).
@@ -103,15 +157,15 @@ color_list = Colors(["red", "green", "blue"])
 ```python
 # Convert to hex
 hex_value = rgb_color.to_hex()
-print(hex_value)  # "#FF5733"
+print(hex_value)  # ["#ff5733"] -- always a list, one entry per colour
 
 # Convert to RGB (normalized)
 rgb_value = hex_color.to_rgb(normalized=True)
-print(rgb_value)  # (1.0, 0.34, 0.2)
+print(rgb_value)  # [(1.0, 0.3411764705882353, 0.2)]
 
 # Convert to RGB (0-255)
 rgb_255_value = hex_color.to_rgb(normalized=False)
-print(rgb_255_value)  # (255, 87, 51)
+print(rgb_255_value)  # [(255, 87, 51)]
 ```
 
 ### Validating Color Values
@@ -119,9 +173,9 @@ print(rgb_255_value)  # (255, 87, 51)
 ```python
 # Check if a hex color is valid
 is_valid = hex_color.is_valid_hex()
-print(is_valid)  # True
+print(is_valid)  # [True]
 
 # Check if an RGB color is valid
 is_valid = rgb_color.is_valid_rgb()
-print(is_valid)  # True
+print(is_valid)  # [True]
 ```

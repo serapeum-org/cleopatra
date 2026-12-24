@@ -1,6 +1,6 @@
 # Migration guide
 
-This page collects cleopatra's breaking changes and how to update your code. Two migrations are covered:
+This page collects cleopatra's breaking changes and how to update your code. Three migrations are covered:
 
 1. **[Grouped render-parameter objects](#grouped-render-parameter-objects)** — the loose styling keywords on
    `plot` / `animate` / `facet` were replaced by typed *group objects*, and the temporary deprecation shims that
@@ -9,6 +9,8 @@ This page collects cleopatra's breaking changes and how to update your code. Two
    where an object is expected, or a `ValueError` from `facet` saying `figsize` was renamed to `figure_size`.
 2. **[Subpackage restructure](#subpackage-restructure)** — an earlier release moved the flat `cleopatra.*`
    modules into `glyphs/` / `styling/` / `basemap/` subpackages (import paths only).
+3. **[Free functions that became glyph methods](#free-functions-that-became-glyph-methods)** — `add_tiles` and
+   `stamp_mark` are now called on a glyph.
 
 ---
 
@@ -23,7 +25,8 @@ cleopatra's strict option validation and raises
 (`imshow` / `pcolormesh`); on `contour` / `contourf` the overlay is skipped, so a bare array is ignored rather
 than raising — either way, pass a `PointOverlay`. The one exception is
 `facet(figsize=...)`: because `figsize` is still a valid glyph option it would otherwise be absorbed silently, so
-`facet` raises a targeted `ValueError` telling you to use `figure_size` (see the table below).
+`facet` raises a targeted `ValueError` telling you to use `figure_size`, which now lives on `FacetLayout` (see the
+table below).
 
 There is no automated rewrite for this one: the changes are semantic (loose keywords → object fields), so update
 each call site by hand using the tables below.
@@ -53,16 +56,17 @@ glyph.plot(points=PointOverlay(arr, color="red", size=80,
 
 ### Frame labels → `FrameLabel`
 
-`animate`'s per-frame time-label styling now lives on a `FrameLabel` passed as `frame_label=` (a bare `[x, y]`
-list passed positionally is no longer accepted).
+`animate`'s per-frame time-label styling now lives on a `FrameLabel`, carried by the `Animation` object passed as
+`playback=` (a bare `[x, y]` list passed positionally is no longer accepted).
 
 ```python
-from cleopatra.glyphs.gridded.array_glyph import ArrayGlyph, FrameLabel
+from cleopatra.glyphs.gridded.array_glyph import Animation, ArrayGlyph, FrameLabel
 
 # before
 glyph.animate(time, label_location=[0.1, 0.1], label_color="yellow")
 # after
-glyph.animate(time, frame_label=FrameLabel(location=[0.1, 0.1], color="yellow"))
+glyph.animate(time, playback=Animation(
+    frame_label=FrameLabel(location=[0.1, 0.1], color="yellow")))
 ```
 
 | Removed keyword | New `FrameLabel` field |
@@ -74,12 +78,14 @@ glyph.animate(time, frame_label=FrameLabel(location=[0.1, 0.1], color="yellow"))
 
 | Old | New |
 | --- | --- |
-| `animate(text_colors=...)` | `animate(cell_value_text_colors=...)` |
-| `facet(col_coords=..., row_coords=...)` | `facet(labels=PanelLabels(col=..., row=...))` |
-| `facet(figsize=...)` | `facet(figure_size=...)` |
+| `animate(text_colors=...)` | `animate(playback=Animation(cell_value_text_colors=...))` |
+| `facet(col=..., row=..., col_wrap=...)` | `facet(FacetLayout(col=..., row=..., col_wrap=...))` |
+| `facet(col_coords=..., row_coords=...)` | `facet(FacetLayout(labels=PanelLabels(col=..., row=...)))` |
+| `facet(figsize=...)` | `facet(FacetLayout(figure_size=...))` |
 | `ArrayGlyph.no_elem` | `ArrayGlyph.num_domain_cells` |
 
-`PanelLabels` is importable from `cleopatra.glyphs.gridded.array_glyph`. Note that `facet`'s `labels=` names the
+`FacetLayout`, `PanelLabels`, and `Animation` are importable from `cleopatra.glyphs.gridded.array_glyph`. Note that
+`FacetLayout`'s `labels=` names the
 per-panel *title* labels (a `PanelLabels`); it is unrelated to the loose `labels` contour-line keyword that now
 lives on `Contour` (see the colour/scale/cell groups table below).
 
@@ -94,7 +100,7 @@ objects in a prior release; passing them as loose keywords **raises** with a poi
 | `levels`, `labels`, `label_kw` | `cleopatra.styling.params.Contour` |
 | `display_cell_value`, `num_size`, `background_color_threshold` | `cleopatra.styling.params.CellValues` |
 | `style`, `hillshade`, `bands`, `alpha`, `alpha_range` | `cleopatra.styling.params.DataStyle` |
-| `scheme`, `k`, `category_legend_kwargs` | `cleopatra.styling.params.Classify` (passed as `classify=` on the scatter/vector/flow/polygon glyphs and on `ArrayGlyph.plot` / `facet` / `animate`) |
+| `scheme`, `k`, `category_legend_kwargs` | `cleopatra.styling.params.Classify` (passed as `classify=` on the scatter/vector/flow/polygon/hexbin glyphs and on `ArrayGlyph.plot` / `facet` / `animate`) |
 | `interval`, `frame_label`, `cell_value_text_colors`, `data_getter` (on `ArrayGlyph.animate`) | `cleopatra.glyphs.gridded.array_glyph.Animation` (passed as `animate(playback=Animation(...))`) |
 | `label`, `location`, `pad`, `height`, `segments`, `ticks`, `color`, `edge_color`, `label_location`, `label_size`, `box`, `zorder` (on `furniture.add_scale_bar`) | `cleopatra.styling.furniture.ScaleBar` (passed as `add_scale_bar(ax, length, ScaleBar(...))`) |
 | `location`, `pad`, `size`, `style`, `label`, `color`, `edge_color`, `label_size`, `box`, `zorder` (on `furniture.add_north_arrow`) | `cleopatra.styling.furniture.NorthArrow` (passed as `add_north_arrow(ax, rotation, NorthArrow(...))`) |
@@ -131,10 +137,34 @@ they still accept the loose `rgb` / `surface_reflectance` / `cutoff` / `percenti
 
 ---
 
+## Free functions that became glyph methods
+
+| Old | New |
+| --- | --- |
+| `cleopatra.basemap.tiles.add_tiles(ax, ...)` | `glyph.add_tiles(...)` on any geographic glyph (since 0.46.1) |
+| `cleopatra.styling.watermark.stamp_mark(fig, logo, ...)` | `glyph.stamp_mark(logo, ...)` on any glyph (since 0.39.0) |
+
+```python
+# before
+from cleopatra.basemap.tiles import add_tiles
+add_tiles(glyph.ax, source="CartoDB.Positron", crs=3857)
+
+# after
+glyph.add_tiles(source="CartoDB.Positron", crs=3857)
+```
+
+If no glyph is involved:
+
+- `cleopatra.basemap.tiles.stitch_basemap(bbox)` returns the stitched tile image and its extent, which you can draw
+  yourself.
+- `cleopatra.styling.watermark.stamp_mark_on(fig, logo)` stamps a figure that no single glyph owns.
+
+---
+
 ## Subpackage restructure
 
-This release reorganises cleopatra's previously flat `cleopatra.*` module layout into three subpackages
-(`glyphs/`, `styling/`, `basemap/`) and renames the histogram glyph. It is a **breaking change to import paths
+Release 0.30.0 reorganised cleopatra's previously flat `cleopatra.*` module layout into three subpackages
+(`glyphs/`, `styling/`, `basemap/`) and renamed the histogram glyph. It was a **breaking change to import paths
 only**.
 
 **Nothing else changed:** every class, function, method, argument, and return value keeps the same name and
@@ -211,7 +241,8 @@ Symbol **names are unchanged** — only the module path moves (except the one re
 
 ## The one renamed symbol
 
-`StatisticalGlyph` only ever drew histograms (plus boxplots/strip plots), so it was renamed for clarity. Both the
+`StatisticalGlyph` only ever drew histograms (plus boxplots and warming stripes), so it was renamed for clarity. Both
+the
 **module** and the **class** changed:
 
 | Old | New |

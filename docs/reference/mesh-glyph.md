@@ -2,7 +2,8 @@
 
 The `MeshGlyph` class provides visualization for UGRID-style unstructured mesh data
 using matplotlib triangulation. It supports face-centered and node-centered plotting,
-wireframe rendering, all 6 color scale types, and time-series animation.
+wireframe rendering, vector fields, the shared color scales (all except `equalize`), and time-series
+animation.
 
 ## Class Documentation
 
@@ -19,6 +20,7 @@ wireframe rendering, all 6 color scale types, and time-series animation.
 ```python
 import numpy as np
 import matplotlib.tri as mtri
+from cleopatra.styling.params import Contour
 from cleopatra.styling.colorbar import ColorBar
 from cleopatra.glyphs.gridded.mesh_glyph import MeshGlyph
 
@@ -48,7 +50,7 @@ fig, ax = mg.plot(
     node_data,
     location="node",
     cmap="terrain",
-    levels=15,
+    contour=Contour(levels=15),
     title="Node-Centered Contour",
 )
 ```
@@ -93,6 +95,7 @@ All color-scale types are chosen via the `color=ColorScaling.…` group object:
 from cleopatra.styling.scaling import ColorScaling
 
 mg = MeshGlyph(node_x, node_y, faces, fill_value=-1)
+data = np.array([1.0, 2.0, 5.0])  # one value per face
 
 # Power scale (emphasize low values)
 fig, ax = mg.plot(data, color=ColorScaling.power(gamma=0.3))
@@ -130,11 +133,14 @@ the nodes (`location="node"`). Arrows are coloured by the vector magnitude,
 and `thin=` decimates a dense mesh so the field stays legible:
 
 ```python
-# standalone: arrows with a magnitude colorbar
-fig, ax, im = mg.plot_vector_field(ucx, ucy, kind="quiver", thin=4)
+ucx, ucy = np.array([0.5, 1.0, 0.2]), np.array([0.1, -0.4, 0.3])  # one vector per face
+u_node, v_node = np.linspace(5, 40, 6), np.linspace(0, 20, 6)      # one vector per node
+
+# standalone: arrows with a magnitude colorbar (thin=n keeps every nth arrow)
+fig, ax, im = mg.plot_vector_field(ucx, ucy, kind="quiver", thin=2)
 
 # or composed over a filled mesh render
-fig, ax = mg.plot(water_level)
+fig, ax = mg.plot(data)
 fig, ax, im = mg.plot_vector_field(ucx, ucy, compose=True)
 
 # wind barbs at the nodes
@@ -149,7 +155,7 @@ regular grid) — resample the field to a grid and use
 
 ```python
 # Animate time-varying face data on a fixed mesh
-mg = MeshGlyph(node_x, node_y, tri.triangles)
+mg = MeshGlyph(tri.x, tri.y, tri.triangles)
 
 # frames: (n_timesteps, n_faces) array
 frames = np.array([face_data * (1 + 0.2 * t) for t in range(10)])

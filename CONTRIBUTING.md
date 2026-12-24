@@ -41,9 +41,19 @@ Run the test suite with pytest:
 uv run pytest
 ```
 
-Notebook-based docs examples are validated in CI; if you touch a public API,
-update the matching example under `docs/notebooks/` and make sure it still
-executes.
+CI does not execute the example notebooks under `docs/notebooks/`. If you touch a
+public API, update the matching notebook and run it yourself:
+
+```bash
+uv run --extra tiles --extra science-colors pytest --nbval-lax docs/notebooks/<folder>/<notebook>.ipynb
+```
+
+Pull requests are gated on a documentation build that treats every warning as an
+error, including malformed docstrings. Check it locally with:
+
+```bash
+uv run --extra tiles --extra science-colors mkdocs build --strict
+```
 
 ### Keeping the clone small
 
@@ -85,10 +95,15 @@ history — do **not** bump versions or edit the changelog by hand. Release note
 come entirely from well-formed commit messages, so write
 [Conventional Commits](https://www.conventionalcommits.org/):
 
-- `feat: ...` — a new feature (minor version bump)
-- `fix: ...` — a bug fix (patch version bump)
-- `docs: ...`, `test: ...`, `refactor: ...`, `chore: ...` — no version bump
-- `feat!: ...` or a `BREAKING CHANGE:` footer — a breaking change (major bump)
+- `feat: ...` — a new feature
+- `fix: ...` — a bug fix
+- `refactor: ...`, `perf: ...`, `build: ...`, `ci: ...`, `chore: ...` — listed in the changelog
+- `docs: ...`, `test: ...` — not listed in the changelog
+- `feat!: ...` or a `BREAKING CHANGE:` footer — a breaking change; also add it to
+  `docs/migration.md`
+
+The maintainer picks the size of the version bump (patch, minor or major) when
+starting a release.
 
 ## Pull request process
 

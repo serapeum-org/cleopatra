@@ -21,8 +21,10 @@ All diagrams use [Mermaid](https://mermaid.js.org/) (rendered by the
 ## 1. Class hierarchy
 
 `ArrayGlyph`, `MeshGlyph`, `ScatterGlyph`, `PolygonGlyph`, `VectorGlyph`,
-`FlowGlyph`, `LineGlyph`, `KDEGlyph`, and `HexbinGlyph` subclass `Glyph`.
-`HistogramGlyph` is independent. The seven geographic glyphs (`ArrayGlyph`,
+`FlowGlyph`, `LineGlyph`, `KDEGlyph`, `HexbinGlyph`, `BarGlyph`, `PieGlyph`, and
+`ViolinGlyph` subclass `Glyph`. `HistogramGlyph` and `TexturedGlobeGlyph` are
+independent. Every one of them also has the `stamp_mark` / `stamp_watermark`
+methods of `WatermarkMixin`. The seven geographic glyphs (`ArrayGlyph`,
 `MeshGlyph`, `ScatterGlyph`, `VectorGlyph`, `FlowGlyph`, `PolygonGlyph`,
 `HexbinGlyph`) also mix in `GeoMixin` for basemap methods — omitted here to keep
 the colour-pipeline focus.
@@ -49,11 +51,15 @@ classDiagram
 
     class ArrayGlyph {
         +plot()
+        +facet()
         +animate()
         #_resolve_color_limits()
     }
     class MeshGlyph {
         +plot()
+        +animate()
+        +plot_outline()
+        +plot_vector_field()
         #_render_mesh()
     }
     class ScatterGlyph {
@@ -103,6 +109,24 @@ classDiagram
         +line()
         +bar()
         +fill_between()
+        +errorbar()
+        +step()
+        +stairs()
+        +stackplot()
+    }
+    class BarGlyph {
+        +categories
+        +values
+        +plot()
+    }
+    class PieGlyph {
+        +categories
+        +values
+        +plot()
+    }
+    class ViolinGlyph {
+        +datasets
+        +violin()
     }
     class HexbinGlyph {
         +x
@@ -114,7 +138,18 @@ classDiagram
         #_hexbin_kwargs()
     }
     class HistogramGlyph {
-        +plot()
+        +values
+        +histogram()
+        +boxplot()
+        +multiboxplot()
+        +stripes()
+    }
+    class TexturedGlobeGlyph {
+        +texture
+        +tilt_deg
+        +draw()
+        +animate()
+        +transform()
     }
 
     Glyph <|-- ArrayGlyph
@@ -126,9 +161,13 @@ classDiagram
     Glyph <|-- KDEGlyph
     Glyph <|-- HexbinGlyph
     Glyph <|-- LineGlyph
+    Glyph <|-- BarGlyph
+    Glyph <|-- PieGlyph
+    Glyph <|-- ViolinGlyph
 
-    note for HistogramGlyph "Stands alone — 1-D/2-D histograms,\ndoes not subclass Glyph"
-    note for LineGlyph "line/bar/band — no colour-by-value path\n(not in the scalar-mapping pipeline)"
+    note for HistogramGlyph "Stands alone — histograms, boxplots, stripes,\ndoes not subclass Glyph"
+    note for TexturedGlobeGlyph "Stands alone — the one 3-D glyph"
+    note for LineGlyph "chart primitives — no colour-by-value path\n(not in the scalar-mapping pipeline)"
 
     style Glyph fill:#cfe2ff,stroke:#3D59AB,color:#000
     style ArrayGlyph fill:#d1e7dd,stroke:#0f5132,color:#000
@@ -140,7 +179,11 @@ classDiagram
     style KDEGlyph fill:#d1e7dd,stroke:#0f5132,color:#000
     style HexbinGlyph fill:#d1e7dd,stroke:#0f5132,color:#000
     style LineGlyph fill:#d1e7dd,stroke:#0f5132,color:#000
+    style BarGlyph fill:#d1e7dd,stroke:#0f5132,color:#000
+    style PieGlyph fill:#d1e7dd,stroke:#0f5132,color:#000
+    style ViolinGlyph fill:#d1e7dd,stroke:#0f5132,color:#000
     style HistogramGlyph fill:#e2e3e5,stroke:#41464b,color:#000
+    style TexturedGlobeGlyph fill:#e2e3e5,stroke:#41464b,color:#000
 ```
 
 ---

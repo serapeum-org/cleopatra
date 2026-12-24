@@ -4,13 +4,14 @@ Glyph `plot()` / `animate()` calls take these typed objects in place of loose ke
 Each bundles a family of related options and exposes `to_options()`, which the glyph flattens into
 its render settings — only the fields you set are applied, so a group never clobbers a glyph's own
 defaults. (The `ArrayGlyph`-specific input objects — `RgbBands`, `PointOverlay`, `FrameLabel`,
-`ProgressBar`, `PanelLabels` — are documented on the [ArrayGlyph page](array-glyph.md).)
+`ProgressBar`, `Animation`, `PanelLabels`, `FacetLayout` — are documented on the [ArrayGlyph page](array-glyph.md).)
 
 ## ColorScaling
 
 The colour-scale (norm) selector: `plot(color=ColorScaling.power(gamma=0.5))`,
-`ColorScaling.sym_log(...)`, `ColorScaling.boundary(bounds=[...])`, `ColorScaling.midpoint(at=0)`,
-`ColorScaling.linear()`.
+`ColorScaling.log()`, `ColorScaling.sym_log(...)`, `ColorScaling.boundary(bounds=[...])`,
+`ColorScaling.midpoint(at=0)`, `ColorScaling.equalize()` (`ArrayGlyph` only), `ColorScaling.linear()`.
+`ArrayGlyph` also accepts a ready-made matplotlib norm: `plot(color=my_norm)`.
 
 ::: cleopatra.styling.scaling.ColorScaling
     options:
@@ -51,8 +52,9 @@ Named preset, relief shading, and per-call preset overrides:
 
 ## Classify
 
-Classed colour schemes on the scatter / vector / flow / polygon glyphs and on the raster
-`ArrayGlyph` (`plot` / `facet` / `animate`): `plot(classify=Classify(scheme="quantiles", k=5))`.
+Classed colour schemes on the scatter / vector / flow / polygon / hexbin glyphs, on
+`MeshGlyph.plot_vector_field`, and on the raster `ArrayGlyph` (`plot` / `facet` / `animate`):
+`plot(classify=Classify(scheme="quantiles", k=5))`.
 `ArrayGlyph` bins its 2-D field into the same discrete classes with a stepped colorbar — a named
 scheme, or explicit edges `Classify(scheme=[0, 10, 50, 100, 500])` — resolving the classes once over
 the whole stack when faceting / animating. Its `scheme="categorical"` is rejected (a raster's cells
@@ -85,14 +87,24 @@ Pass `compose=True` to draw *over* what is already there instead — the classic
 scalar field with wind arrows on top:
 
 ```python
+import matplotlib.pyplot as plt
+import numpy as np
+from cleopatra.glyphs.gridded.array_glyph import ArrayGlyph
+from cleopatra.glyphs.gridded.vector_glyph import VectorGlyph
+from cleopatra.styling.colorbar import ColorBar
+
+xx, yy = np.meshgrid(np.linspace(0, 10, 40), np.linspace(0, 10, 40))
+u, v = np.cos(yy / 3), np.sin(xx / 3)
+
 fig, ax = plt.subplots()
-temperature.plot(ax=ax, colorbar=ColorBar(label="500 hPa T [C]"))
+temperature = ArrayGlyph(xx + yy, extent=[0, 0, 10, 10], ax=ax)
+temperature.plot(colorbar=ColorBar(label="500 hPa T [C]"))
 VectorGlyph(xx, yy, u, v, ax=ax, thin=4).plot(kind="quiver", ax=ax, compose=True)
 ```
 
-Three methods accept it: `ArrayGlyph.plot`, `ArrayGlyph.animate` and
-`VectorGlyph.plot`. Every other glyph replaces unconditionally, so passing
-`compose=` to one of them is a `TypeError`.
+These glyphs accept it: `ArrayGlyph` (`plot` / `facet` / `animate`), `MeshGlyph` (`plot` / `animate` /
+`plot_outline` / `plot_vector_field`), `VectorGlyph.plot`, `BarGlyph.plot`, `PieGlyph.plot`, and every
+`HistogramGlyph` chart method.
 
 A composing render clears only the artists it put there itself, so the host's
 layers, colorbar, title, ticks and projection frame all survive. A glyph

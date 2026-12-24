@@ -17,14 +17,14 @@ matplotlib. They acquire reference data only; they never read user files
 and never touch GDAL/geopandas:
 
 * Relief is re-hosted as a plain **PNG**, so decoding needs only Pillow
-    (already part of the `cleopatra[tiles]` extra). Every relief product
+    (a core dependency). Every relief product
     is a global EPSG:4326 raster, so its extent is hardcoded rather than
     read from a geotransform.
 * Natural Earth layers are pre-converted (offline, maintainer-side) to
     gzipped **GeoJSON**, so reading them needs only the standard library
     (`json` + `gzip`) plus numpy. Drawing in EPSG:4326 needs nothing
     beyond matplotlib; reprojecting to another CRS lazily uses `pyproj`
-    (also in the `[tiles]` extra).
+    (from the optional `cleopatra[tiles]` extra).
 
 The cache directory defaults to `~/.cleopatra/naturalearth` and can be
 overridden with the `CLEOPATRA_CACHE_DIR` environment variable; it is
@@ -229,7 +229,7 @@ def relief(resolution: str = "low") -> np.ndarray:
             north-up (row 0 is the northern edge).
 
     Raises:
-        ImportError: If Pillow (the `[tiles]` extra) is not installed.
+        ImportError: If Pillow is not installed.
         ValueError: If `resolution` is not a known product.
         ConnectionError: If the asset must be downloaded and the fetch
             fails.
@@ -329,8 +329,8 @@ def add_relief(
         matplotlib.axes.Axes: The same axes, for chaining.
 
     Raises:
-        ImportError: If Pillow (the `[tiles]` extra) is not installed, or if
-            a non-EPSG:4326 `crs` is requested without pyproj (also `[tiles]`).
+        ImportError: If Pillow is not installed, or if a non-EPSG:4326
+            `crs` is requested without pyproj (the `[tiles]` extra).
         TypeError: If `ax` is not a matplotlib Axes.
         ValueError: If `resolution` or `crs` is unknown.
         ConnectionError: If the asset must be downloaded and the fetch

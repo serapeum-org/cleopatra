@@ -34,6 +34,19 @@ fig, ax, cs = kde.plot(title="Density")
 
 ```python
 # shade=False -> line contours; bw_method > 1 widens the kernel
-kde = KDEGlyph(x, y, shade=False, bw_method=1.5, levels=12)
-fig, ax, cs = kde.plot()
+from cleopatra.styling.params import Contour
+
+kde = KDEGlyph(x, y, shade=False, bw_method=1.5)
+fig, ax, cs = kde.plot(contour=Contour(levels=12))
+```
+
+### Hillshaded density
+
+With `hillshade=True` the density is drawn as a shaded image, so the third return value is an
+`AxesImage` rather than a contour set:
+
+```python
+from cleopatra.styling.params import DataStyle
+
+fig, ax, image = KDEGlyph(x, y).plot(data_style=DataStyle(hillshade=True))
 ```

@@ -47,6 +47,9 @@ The fundamental building blocks. Each node is a point in 2D space
 with an `(x, y)` coordinate.
 
 ```python
+import numpy as np
+from cleopatra.glyphs.gridded.mesh_glyph import MeshGlyph
+
 node_x = np.array([0.0, 1.0, 0.5, 1.5])
 node_y = np.array([0.0, 0.0, 1.0, 1.0])
 ```
@@ -113,6 +116,9 @@ One value per face. This is the most common output from finite volume
 models. Each face gets a single flat color when plotted.
 
 ```python
+faces = np.array([[0, 1, 2], [1, 3, 2]])
+mg = MeshGlyph(node_x, node_y, faces)
+
 water_depth = np.array([1.5, 2.3])  # one value per face
 mg.plot(water_depth, location="face")
 ```
@@ -206,6 +212,7 @@ Each face is colored by its data value using flat shading. Good for
 showing discrete per-cell results from finite volume models.
 
 ```python
+face_data = np.array([1.5, 2.3])
 fig, ax = mg.plot(face_data, location="face", cmap="viridis")
 ```
 
@@ -215,7 +222,10 @@ Smooth filled contours interpolated between node values. Good for
 showing continuous fields from finite element models.
 
 ```python
-fig, ax = mg.plot(node_data, location="node", cmap="terrain", levels=20)
+from cleopatra.styling.params import Contour
+
+node_data = np.array([0.0, 1.0, 2.0, 3.0])
+fig, ax = mg.plot(node_data, location="node", cmap="terrain", contour=Contour(levels=20))
 ```
 
 ### Wireframe Outline
@@ -232,7 +242,7 @@ a wireframe on a data plot by calling both methods in sequence:
 
 ```python
 mg = MeshGlyph(node_x, node_y, faces)
-mg.plot(data, cmap="Blues")
+mg.plot(face_data, cmap="Blues")
 mg.plot_outline(color="white", linewidth=0.1)
 ```
 
@@ -243,14 +253,16 @@ simulation), `animate()` creates a frame-by-frame animation:
 
 ```python
 # frames: shape (n_timesteps, n_faces)
+frames = np.array([[1.5, 2.3], [1.8, 2.0], [2.1, 1.7]])
+time_labels = ["t=0", "t=1", "t=2"]
 mg.animate(frames, time=time_labels, cmap="plasma")
 mg.save_animation("simulation.gif", fps=5)
 ```
 
 ## Color Scales
 
-`MeshGlyph` supports all 6 color scale types inherited from the
-`Glyph` base class:
+`MeshGlyph` supports these color scales from the `Glyph` base class. The
+seventh, `equalize`, works on `ArrayGlyph` but not on a mesh:
 
 | Scale | Use case | Key parameters |
 |-------|----------|----------------|
@@ -271,6 +283,7 @@ Pick a scale by passing the matching `ColorScaling` factory as `color=`:
 from cleopatra.styling.colorbar import ColorBar
 from cleopatra.styling.scaling import ColorScaling
 
+difference_data = np.array([-0.4, 0.9])
 mg.plot(
     difference_data,
     color=ColorScaling.midpoint(at=0.0),
@@ -288,8 +301,9 @@ mg.plot(
 | **Cell shape** | Uniform rectangles | Arbitrary polygons (triangles, quads, mixed) |
 | **Resolution** | Uniform everywhere | Variable -- dense where needed |
 | **Wireframe** | N/A | `plot_outline()` |
+| **Vector field** | N/A (use `VectorGlyph`) | `plot_vector_field()` |
 | **Face vs Node** | N/A (always grid cells) | `location="face"` or `location="node"` |
-| **Color scales** | All 5 types | All 5 types |
+| **Color scales** | All 7 types | All except `equalize` |
 | **Animation** | `animate()` over 3D array slices | `animate()` over a list or 2D `(n_frames, n_elements)` array |
 | **RGB support** | Yes | No |
 | **Shared base** | `Glyph` | `Glyph` |

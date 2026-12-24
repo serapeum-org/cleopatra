@@ -28,21 +28,27 @@ animation export.
 
 ### The glyph family (data → matplotlib artist + colorbar)
 
-All glyphs share a `Glyph` base class providing the figure/axes lifecycle,
-colour norms (`linear`, `power`, `sym-lognorm`, `boundary-norm`, `midpoint`),
-colorbars, ticks, classification, and animation.
+Nearly all glyphs share a `Glyph` base class providing the figure/axes lifecycle,
+colour norms (`linear`, `power`, `lognorm`, `sym-lognorm`, `boundary-norm`,
+`midpoint`, `equalize`), colorbars, ticks, classification, and animation. The two
+exceptions are `HistogramGlyph` and `TexturedGlobeGlyph`, which stand alone.
 
 | Module | Class | Visualizes |
 | --- | --- | --- |
 | `array_glyph` | `ArrayGlyph`, `FacetGrid` | 2D/3D NumPy raster arrays; cell-value display, point overlays, RGB, faceting, animation |
-| `mesh_glyph` | `MeshGlyph` | UGRID-style unstructured meshes via triangulation (`tripcolor`/`tricontourf`), wireframe outlines, contour labels, animation |
-| `histogram_glyph` | `HistogramGlyph` | Histograms (1D/2D), boxplots, multiboxplots, strip plots |
+| `mesh_glyph` | `MeshGlyph` | UGRID-style unstructured meshes via triangulation (`tripcolor`/`tricontourf`), wireframe outlines, contour labels, vector fields on the mesh, animation |
+| `histogram_glyph` | `HistogramGlyph` | Histograms (1D/2D), boxplots, multiboxplots, warming stripes |
+| `violin_glyph` | `ViolinGlyph` | Violin plots of one or more distributions |
+| `bar_glyph` | `BarGlyph` | Categorical bar charts; stacked / grouped multi-series, horizontal |
+| `pie_glyph` | `PieGlyph` | Categorical pie charts |
 | `scatter_glyph` | `ScatterGlyph` | 2D point clouds; colour + independent size encoding, size legend |
 | `vector_glyph` | `VectorGlyph` | 2D vector fields as arrows, wind barbs, or streamlines; magnitude colouring |
 | `flow_glyph` | `FlowGlyph` | Magnitude-coloured, width-scaled flow polylines |
-| `line_glyph` | `LineGlyph` | Line, bar, and fill-between (band) plots |
+| `line_glyph` | `LineGlyph` | Line, bar, fill-between (band), error-bar, step, stairs, and stacked-area plots |
 | `polygon_glyph` | `PolygonGlyph` | Filled / outlined polygon collections, value-coloured |
 | `kde_glyph` | `KDEGlyph` | 2D Gaussian kernel-density contours (NumPy-only, no scipy) |
+| `hexbin_glyph` | `HexbinGlyph` | Hexagonally binned point density, or a per-bin aggregate of a value |
+| `textured_globe_glyph` | `TexturedGlobeGlyph` | A lon/lat texture on a tilted 3D globe (the one 3D glyph) |
 
 ### Supporting utilities
 
@@ -52,7 +58,12 @@ colorbars, ticks, classification, and animation.
   enum, `MidpointNormalize`, value→size mapping, classification (`classify`:
   quantiles, equal-interval, percentiles, std-mean, box-plot, head/tail,
   maximum and pretty breaks, and the Jenks family — all NumPy-native), and
-  reusable legend builders (disjoint/size/width/histogram/colorbar).
+  reusable legend builders (disjoint/hatch/swatch/size/width/histogram/colorbar).
+- `palettes` / `perceptual`: a registry of named palettes, and NumPy-only tools to
+  build and score perceptually even colormaps.
+- `furniture`, `graticule`, `watermark`: scale bar, north arrow, lon/lat tick
+  labels, and logo / brand-text stamps. They draw what the caller supplies and
+  never resolve a CRS.
 - `tiles` (optional `cleopatra[tiles]` extra): fetch + stitch web-tile
   basemaps — XYZ templates, and OGC WMS / WMTS services via the provider
   objects in `basemap.ogc`; reprojection helpers. What belongs here is the
@@ -66,10 +77,17 @@ colorbars, ticks, classification, and animation.
   it reads no user files and never imports GDAL/geopandas.
 - `tiles` and `reference` are cleopatra's **only** networked features.
 - `projection`: lightweight axes-frame / coordinate helpers.
+- `solar`: day/night terminator and Tissot circles as lon/lat geometry, with
+  matching artists.
+- `templates` (`publication_map`): a one-call composer over `ArrayGlyph`, a style
+  preset, a projection preset, and the relief backdrop.
+- `cyclone` (`CycloneOverlay`): draws a storm track the caller supplies on each
+  frame of an `ArrayGlyph` animation. Fetching track data is out of scope.
 - `animation`: turn a matplotlib `FuncAnimation` into a saved file, GIF bytes,
   or an embeddable IPython image (via ffmpeg), and derive one output format from
   another (`gif_from_video`) — see "Animation output".
-- `config` (`Config`): opt-in matplotlib-backend selection; notebook detection.
+- `config` (`Config`): opt-in matplotlib-backend selection; notebook detection;
+  the basemap cache directory.
 
 ### What new work generally belongs here
 
@@ -104,13 +122,14 @@ colorbars, ticks, classification, and animation.
   forecasting, hypothesis tests — Cleopatra *displays* results, it doesn't
   compute models. (KDE is the deliberate, self-contained exception.)
 - **Heavy new hard dependencies:** keep the core to `numpy` + `matplotlib`
-  (plus `imageio-ffmpeg`, `hpc-utils`). Anything bigger must be an optional
-  extra like `tiles`, and only with strong justification. `imageio-ffmpeg` is
+  (plus `pillow`, `imageio-ffmpeg`, `hpc-utils`). Anything bigger must be an optional
+  extra like `tiles` or `science-colors`, and only with strong justification. `imageio-ffmpeg` is
   the deliberate exception: it replaces the pure-Python-but-unused
   `ffmpeg-python` and bundles a static FFmpeg binary so `save_animation` can
   export MP4/MOV/AVI out of the box (issue #185), which pure-Python packaging
   cannot provide.
-- **3D rendering** (mplot3d surfaces/volumes), networked data sources other
+- **3D rendering** (mplot3d surfaces/volumes) beyond the deliberate exception
+  `TexturedGlobeGlyph`, networked data sources other
   than the `tiles` / `reference` basemap helpers, and general-purpose plotting
   that matplotlib already does well without added value.
 

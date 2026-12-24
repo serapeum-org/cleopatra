@@ -8,7 +8,7 @@ For a service published as OGC **WMS** or **WMTS** rather than an XYZ template, 
 the provider objects from [`cleopatra.basemap.ogc`](ogc.md) as the `source` — the fetch,
 stitch and compose path below is the same one they use.
 
-It is gated behind the `cleopatra[tiles]` optional extra (`pillow`, `pyproj`,
+It is gated behind the `cleopatra[tiles]` optional extra (`pyproj` and
 `xyzservices`):
 
 === "pip"
@@ -44,7 +44,7 @@ from cleopatra.glyphs.gridded.array_glyph import ArrayGlyph
 # a 2-D array positioned in Web Mercator (EPSG:3857) metres
 glyph = ArrayGlyph(
     np.random.random((20, 20)),
-    extent=[1_000_000.0, 1_200_000.0, 6_000_000.0, 6_200_000.0],
+    extent=[1_000_000.0, 6_000_000.0, 1_200_000.0, 6_200_000.0],  # west, south, east, north
 )
 glyph.plot()
 
@@ -54,12 +54,26 @@ glyph.add_tiles(crs=3857)
 # a different provider, a fixed zoom, a custom User-Agent (recommended in production):
 glyph.add_tiles(
     source="CartoDB.Positron",
-    crs="EPSG:4326",
+    crs=3857,
     zoom=8,
     user_agent="my-app/1.0 (+https://example.org)",
 )
 
 glyph.fig.savefig("map.png")
+```
+
+`crs` is the CRS of the *data on the axes*, not of the tiles. Set `glyph.crs = 3857` once and `add_tiles`
+uses it on every call that omits `crs=`.
+
+`stitch_basemap` and `world_texture` return images instead of drawing. `world_texture` builds a whole-world
+lon/lat texture ready for [`TexturedGlobeGlyph`](textured-globe-glyph.md):
+
+```python
+from cleopatra.basemap.tiles import stitch_basemap, world_texture
+
+# (west, south, east, north) in degrees -> RGB(A) array and its extent
+image, extent = stitch_basemap((4.0, 51.0, 6.0, 53.0), "OpenStreetMap.Mapnik")
+texture = world_texture("CartoDB.Positron", zoom=2)
 ```
 
 !!! note

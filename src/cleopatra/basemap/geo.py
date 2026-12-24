@@ -20,7 +20,7 @@ it.
 
 Importing this module (and the `cleopatra.basemap.tiles` / `cleopatra.basemap.reference`
 modules it calls) does not require the optional `cleopatra[tiles]` extra:
-those modules gate their `[tiles]` dependencies (`pyproj`, `Pillow`, ...)
+those modules gate their `[tiles]` dependencies (`pyproj`, `xyzservices`)
 behind their own internal lazy imports, so the extra is only needed when
 a basemap is actually drawn.
 """
@@ -620,8 +620,8 @@ class GeoMixin:
         forwarded unchanged (e.g. `resolution`, `extent`, `alpha`). When
         `crs` is omitted it defaults to `self.crs`, so on a non-EPSG:4326
         axis the relief is warped to match the data (an explicit `crs=` still
-        wins). Requires the `cleopatra[tiles]` extra (Pillow, and pyproj for a
-        non-4326 `crs`).
+        wins). A non-4326 `crs` requires the `cleopatra[tiles]` extra
+        (pyproj).
 
         Args:
             *args: Positional arguments for

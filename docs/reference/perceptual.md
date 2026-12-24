@@ -92,7 +92,7 @@ anchors = ["#ffffff", "#ff6a00", "#7a1500", "#2a0800"]  # a "dust" ramp
 cmap = perceptual_colormap("dust", anchors)
 
 # far more perceptually even than an RGB LinearSegmentedColormap.from_list
-print(perceptual_uniformity(cmap))  # ~0.02 (RGB build scores ~0.18)
+print(perceptual_uniformity(cmap))  # ~0.07 (an RGB build of the same anchors scores ~0.39)
 
 fig, ax = plt.subplots(figsize=(6, 1))
 ax.imshow(np.linspace(0, 1, 256).reshape(1, -1), aspect="auto", cmap=cmap)

@@ -110,6 +110,7 @@ nav:
     - HistogramGlyph: reference/histogram-glyph.md
     - BarGlyph: reference/bar-glyph.md
     - PieGlyph: reference/pie-glyph.md
+    - ViolinGlyph: reference/violin-glyph.md
     - ArrayGlyph: reference/array-glyph.md
     - MeshGlyph: reference/mesh-glyph.md
     - ScatterGlyph: reference/scatter-glyph.md
@@ -120,6 +121,8 @@ nav:
     - KDEGlyph: reference/kde-glyph.md
     - HexbinGlyph: reference/hexbin-glyph.md
     - TexturedGlobeGlyph (3-D): reference/textured-globe-glyph.md
+    - Cyclone overlay: reference/cyclone.md
+    - Templates (one-call maps): reference/templates.md
     - Tiles (basemaps): reference/tiles.md
     - OGC services (WMS/WMTS): reference/ogc.md
     - Reference data (coastlines/relief): reference/reference-data.md
@@ -134,6 +137,7 @@ nav:
     - Styles: reference/styles-glyph.md
     - Perceptual colour toolkit: reference/perceptual.md
     - Palettes (registry): reference/palettes.md
+    - Shading & compositing: reference/shading.md
     - Config: reference/config.md
   - Examples:
     - ArrayGlyph: notebooks/array_glyph/array_glyph_examples.ipynb
@@ -144,8 +148,15 @@ nav:
       - Data-style presets: notebooks/presets/data_style_presets_examples.ipynb
       - Haze-style presets: notebooks/presets/haze_preset_examples.ipynb
       - Scientific colormaps: notebooks/presets/scientific_colormaps_examples.ipynb
+      - Scientific colormaps gallery: notebooks/presets/scientific_colormaps_gallery.ipynb
       - Ocean styles gallery: notebooks/presets/ocean_styles_gallery.ipynb
       - Weather styles gallery: notebooks/presets/weather_styles_gallery.ipynb
+      - Operational weather gallery: notebooks/presets/operational_weather_gallery.ipynb
+      - Radar & satellite gallery: notebooks/presets/radar_satellite_gallery.ipynb
+      - CAMS aerosols & particulates: notebooks/presets/cams_aerosols_and_particulates.ipynb
+      - CAMS greenhouse gases: notebooks/presets/cams_greenhouse_gases.ipynb
+      - CAMS reactive gases: notebooks/presets/cams_reactive_gases.ipynb
+      - CAMS UV & wildfire: notebooks/presets/cams_uv_and_fire.ipynb
       - Temperature animation: notebooks/presets/temperature_animation.ipynb
       - Precipitation animation: notebooks/presets/precipitation_animation.ipynb
       - Operational temperature animation: notebooks/presets/operational_temperature_animation.ipynb
@@ -155,12 +166,14 @@ nav:
     - VectorGlyph: notebooks/vector_glyph/vector_glyph_examples.ipynb
     - FlowGlyph: notebooks/flow_glyph/flow_glyph_examples.ipynb
     - LineGlyph: notebooks/line_glyph/line_glyph_examples.ipynb
+    - Neon glow: notebooks/glow/glow_examples.ipynb
     - PolygonGlyph: notebooks/polygon_glyph/polygon_glyph_examples.ipynb
     - KDEGlyph: notebooks/kde_glyph/kde_glyph_examples.ipynb
     - Statistics: notebooks/statistics/statistics_examples.ipynb
     - Colors: notebooks/colors/colors_examples.ipynb
     - Styles: notebooks/styles/styles_examples.ipynb
     - Reference data (coastlines/relief): notebooks/reference/reference_examples.ipynb
+    - Projections & publication maps: notebooks/projection/projection_examples.ipynb
   - Change-log: change-log.md
 
 extra:

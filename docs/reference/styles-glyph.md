@@ -20,12 +20,11 @@ The `styles` module provides classes and functions for styling plots, including 
 
 ## ColorScale Enum
 
-`ColorScale` is the `StrEnum` of accepted `color_scale` values — `linear` / `power` /
-`sym-lognorm` / `boundary-norm` / `midpoint`. Members are real strings (so
-`ColorScale.LINEAR == "linear"`) and lookup is case-insensitive. `ArrayGlyph` /
-`MeshGlyph` coerce `color_scale` through it, so an unrecognised value (or a non-string
-such as an int) raises a clear `ValueError` instead of an obscure `AttributeError`. It is
-also re-exported from `cleopatra.glyphs.gridded.array_glyph`.
+`ColorScale` is the `StrEnum` of colour-scale names — `linear` / `power` / `sym-lognorm` / `lognorm` /
+`boundary-norm` / `midpoint` / `equalize`. To choose a scale on a glyph, pass a
+[`ColorScaling`](render-options.md#colorscaling) object as `color=`. Members are real strings (so
+`ColorScale.LINEAR == "linear"`) and lookup is case-insensitive; an unrecognised name raises a clear
+`ValueError`. It is also re-exported from `cleopatra.glyphs.gridded.array_glyph`.
 
 ::: cleopatra.styling.styles.ColorScale
     options:
@@ -66,6 +65,17 @@ The last three are heuristics for the spread `"fisher_jenks"` minimises exactly,
 `"fisher_jenks"` unless you need to match a map made with one of them.
 
 ::: cleopatra.styling.styles.classify
+    options:
+      show_root_heading: true
+      show_source: true
+      heading_level: 3
+
+## Categories — `categorize`
+
+`categorize` maps repeated labels or codes to one colour per distinct value. It backs
+`Classify(scheme="categorical")`.
+
+::: cleopatra.styling.styles.categorize
     options:
       show_root_heading: true
       show_source: true
