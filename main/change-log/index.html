@@ -2553,6 +2553,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#0470-2026-12-24" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        0.47.0 (2026-12-24)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#0462-2026-11-26" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3506,6 +3517,17 @@
       Table of contents
     </label>
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#0470-2026-12-24" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        0.47.0 (2026-12-24)
+      
+    </span>
+  </a>
+  
+</li>
       
         <li class="md-nav__item">
   <a href="#0462-2026-11-26" class="md-nav__link">
@@ -4462,6 +4484,118 @@
 
 
 <h1 id="changelog"><a class="toclink" href="#changelog">Changelog</a><a class="headerlink" href="#changelog" title="Permanent link">#</a></h1>
+<h2 id="0470-2026-12-24"><a class="toclink" href="#0470-2026-12-24">0.47.0 (2026-12-24)</a><a class="headerlink" href="#0470-2026-12-24" title="Permanent link">#</a></h2>
+<ul>
+<li>build(deps): refresh filelock and docutils, audit the optional extras (#435)</li>
+<li>Clear 32 of the 33 pip-audit findings. The one left is pillow
+CVE-2026-137940, which has no fixed release yet.</li>
+<li>
+<ul>
+<li>Update filelock 4.2.4 -&gt; 4.7.0 (30 advisories) and docutils
+  0.23 -&gt; 0.23.2 (CVE-2026-144963, CVE-2026-144966) in uv.lock; both
+  are dev-only, so installers of cleopatra are unaffected</li>
+</ul>
+</li>
+<li>Install the tiles and science-colors extras in the pip-audit setup
+  step so pyproj, xyzservices and cmap are audited; --no-sync had
+  stopped the --extra flags from installing them</li>
+<li>Correct the CVE cited for the pillow floor in pyproject.toml, since
+  CVE-2025-27607 belongs to python-json-logger; the floor is unchanged</li>
+<li>Refs: #424</li>
+<li>feat(styling): add break schemes, bar units, lon/lat ticks, histogram bar (#433)</li>
+<li>Add four styling features that downstream map packages need. All are
+numpy and matplotlib only, with no new dependencies.</li>
+<li>
+<ul>
+<li>classify: add the boxplot, headtail_breaks, maximum_breaks,
+  pretty_breaks, jenks_caspall, jenks_caspall_forced and maxp schemes.
+  Box-plot fences outside the data are dropped, as std_mean already
+  does. maxp is deterministic and does not match mapclassify exactly.</li>
+</ul>
+</li>
+<li>ScaleBar: add units ("metric", "imperial" or "astro") to round the bar
+  to a readable length and caption it, and metres_per_unit for axes that
+  are not in metres. pick_round_length exposes the rounding. Bars
+  without units are unchanged.</li>
+<li>LonLatFormatter: label axes in degrees as 40.5°N or 40°30'00"N. It
+  replaces the two private formatters used by add_reference_map.</li>
+<li>histogram_colorbar: draw a colorbar with the value distribution beside
+  it, on the same axis and in the same colours. It returns the colorbar
+  and the histogram axes.</li>
+<li>Closes #427, #428, #429, #430</li>
+<li>feat(basemap): add state, urban area and city layers, per-centre radii (#432)</li>
+<li>Reference layers:</li>
+<li>Add the <code>states</code>, <code>urban_areas</code> and <code>populated_places</code> Natural Earth
+  layers to <code>natural_earth</code> and <code>add_features</code>. <code>urban_areas</code> also works
+  with <code>natural_earth_polygons</code>.</li>
+<li>Draw <code>populated_places</code>, the first point layer, as scatter markers that
+  accept the usual <code>Axes.scatter</code> keywords.</li>
+<li>Add <code>natural_earth_points</code>, which returns the coordinates together with
+  the name, country, class, rank and population of each place.</li>
+<li>Reject <code>urban_areas</code> at 110m with a <code>ValueError</code> that lists the
+  available resolutions, since Natural Earth does not publish it.</li>
+<li>Document that the <code>states</code> lines cover only the United States at 110m
+  and nine countries at 50m.</li>
+<li>Tissot circles:</li>
+<li>Let <code>tissot_circles</code> take one <code>radius_m</code> per centre as well as a single
+  radius for all of them, so each point can be drawn at its own real size
+  on the ground.</li>
+<li>Raise a <code>ValueError</code> when the number of radii does not match the number
+  of centres, or when any radius is out of range.</li>
+<li>The new layers download from the <code>basemap-data-v1</code> release, like the
+existing ones.</li>
+<li>Closes #425, #426</li>
+<li>feat(glyphs): add errorbar, step, stairs, stackplot and violinplot chart primitives (#434)</li>
+<li>Add the five matplotlib chart primitives Digital-Earth needs to wire as
+one-line chart functions without reaching around cleopatra to matplotlib.
+All are pure numpy-in/matplotlib-artist-out, add no dependencies, and
+mirror the existing glyph contract (optional ax/title/color/alpha,
+**kwargs forwarded, returns (Figure, Axes, artist)).</li>
+<li>
+<ul>
+<li>LineGlyph.errorbar(yerr, xerr) -&gt; ErrorbarContainer (1D y)</li>
+</ul>
+</li>
+<li>LineGlyph.step(where) -&gt; list[Line2D] (1D/2D y; honours the shared
+  line_width/linestyle/marker/glow options like line)</li>
+<li>LineGlyph.stairs(edges) -&gt; StepPatch (1D y; edges default to unit bins)</li>
+<li>LineGlyph.stackplot(ys, labels, colors) -&gt; list[PolyCollection]</li>
+<li>ViolinGlyph(datasets).violin(...) -&gt; dict, a new stats glyph beside
+  HistogramGlyph/KDEGlyph wrapping Axes.violinplot; accepts 1D, 2D
+  (one violin per column) or ragged-sequence input and rejects empty
+  or &gt;2-D input</li>
+<li>Closes #423</li>
+<li>ci(release): pin PyPI and docs to the version-bump commit via a release-ref handoff (#420)</li>
+<li>Rework the three release workflows so the tree that PyPI and the docs
+site publish is exactly the commit that received the version bump and
+lockfile sync, and so releases cannot race or half-publish.</li>
+<li>
+<ul>
+<li>github-release: serialize dispatches with a concurrency group; split
+  into prepare -&gt; pure-wheel-test -&gt; release -&gt; cleanup-on-failure;
+  prepare resolves or auto-creates release/auto-<run_id>-<attempt> from
+  main (rejecting release-branch=main, verifying a given branch exists on
+  origin) so the wheel test and release run on one branch; record the
+  released commit SHA as a release-ref artifact (7-day retention); open
+  the release PR with continue-on-error; delete an orphaned auto-branch
+  on failure</li>
+</ul>
+</li>
+<li>pypi-release: trigger on workflow_run success behind a fork guard,
+  download release-ref by run-id, resolve and check out the recorded SHA
+  (empty-ref guard), so PyPI ships the bumped, locked tree rather than
+  the dispatched head_branch</li>
+<li>github-pages-mkdocs: feed the same release-ref to build-strict and
+  deploy-release so the --strict gate and versioned-docs deploy act on
+  the released commit, not pre-bump main (prevents publishing old docs
+  and regressing the latest alias); fork-guard and serialize
+  deploy-release; assert release.tag_name matches the pyproject version</li>
+<li>harden: build-strict skips a failed upstream release; the docs-prune
+  step runs under set -euo pipefail; a draft release withholds the
+  artifact so it no longer publishes to PyPI or deploys docs</li>
+<li>Mirrors Digital-Earth's merged release-ref design.</li>
+<li>Closes #422</li>
+</ul>
 <h2 id="0462-2026-11-26"><a class="toclink" href="#0462-2026-11-26">0.46.2 (2026-11-26)</a><a class="headerlink" href="#0462-2026-11-26" title="Permanent link">#</a></h2>
 <ul>
 <li>fix(array_glyph): recolour plot cell-value text by background threshold (#419)</li>
