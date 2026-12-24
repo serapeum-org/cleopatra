@@ -1,5 +1,102 @@
 # Changelog
 
+## 0.47.0 (2026-12-24)
+
+
+- build(deps): refresh filelock and docutils, audit the optional extras (#435)
+- Clear 32 of the 33 pip-audit findings. The one left is pillow
+CVE-2026-137940, which has no fixed release yet.
+- - Update filelock 4.2.4 -> 4.7.0 (30 advisories) and docutils
+  0.23 -> 0.23.2 (CVE-2026-144963, CVE-2026-144966) in uv.lock; both
+  are dev-only, so installers of cleopatra are unaffected
+- Install the tiles and science-colors extras in the pip-audit setup
+  step so pyproj, xyzservices and cmap are audited; --no-sync had
+  stopped the --extra flags from installing them
+- Correct the CVE cited for the pillow floor in pyproject.toml, since
+  CVE-2025-27607 belongs to python-json-logger; the floor is unchanged
+- Refs: #424
+- feat(styling): add break schemes, bar units, lon/lat ticks, histogram bar (#433)
+- Add four styling features that downstream map packages need. All are
+numpy and matplotlib only, with no new dependencies.
+- - classify: add the boxplot, headtail_breaks, maximum_breaks,
+  pretty_breaks, jenks_caspall, jenks_caspall_forced and maxp schemes.
+  Box-plot fences outside the data are dropped, as std_mean already
+  does. maxp is deterministic and does not match mapclassify exactly.
+- ScaleBar: add units ("metric", "imperial" or "astro") to round the bar
+  to a readable length and caption it, and metres_per_unit for axes that
+  are not in metres. pick_round_length exposes the rounding. Bars
+  without units are unchanged.
+- LonLatFormatter: label axes in degrees as 40.5°N or 40°30'00"N. It
+  replaces the two private formatters used by add_reference_map.
+- histogram_colorbar: draw a colorbar with the value distribution beside
+  it, on the same axis and in the same colours. It returns the colorbar
+  and the histogram axes.
+- Closes #427, #428, #429, #430
+- feat(basemap): add state, urban area and city layers, per-centre radii (#432)
+- Reference layers:
+- Add the `states`, `urban_areas` and `populated_places` Natural Earth
+  layers to `natural_earth` and `add_features`. `urban_areas` also works
+  with `natural_earth_polygons`.
+- Draw `populated_places`, the first point layer, as scatter markers that
+  accept the usual `Axes.scatter` keywords.
+- Add `natural_earth_points`, which returns the coordinates together with
+  the name, country, class, rank and population of each place.
+- Reject `urban_areas` at 110m with a `ValueError` that lists the
+  available resolutions, since Natural Earth does not publish it.
+- Document that the `states` lines cover only the United States at 110m
+  and nine countries at 50m.
+- Tissot circles:
+- Let `tissot_circles` take one `radius_m` per centre as well as a single
+  radius for all of them, so each point can be drawn at its own real size
+  on the ground.
+- Raise a `ValueError` when the number of radii does not match the number
+  of centres, or when any radius is out of range.
+- The new layers download from the `basemap-data-v1` release, like the
+existing ones.
+- Closes #425, #426
+- feat(glyphs): add errorbar, step, stairs, stackplot and violinplot chart primitives (#434)
+- Add the five matplotlib chart primitives Digital-Earth needs to wire as
+one-line chart functions without reaching around cleopatra to matplotlib.
+All are pure numpy-in/matplotlib-artist-out, add no dependencies, and
+mirror the existing glyph contract (optional ax/title/color/alpha,
+**kwargs forwarded, returns (Figure, Axes, artist)).
+- - LineGlyph.errorbar(yerr, xerr) -> ErrorbarContainer (1D y)
+- LineGlyph.step(where) -> list[Line2D] (1D/2D y; honours the shared
+  line_width/linestyle/marker/glow options like line)
+- LineGlyph.stairs(edges) -> StepPatch (1D y; edges default to unit bins)
+- LineGlyph.stackplot(ys, labels, colors) -> list[PolyCollection]
+- ViolinGlyph(datasets).violin(...) -> dict, a new stats glyph beside
+  HistogramGlyph/KDEGlyph wrapping Axes.violinplot; accepts 1D, 2D
+  (one violin per column) or ragged-sequence input and rejects empty
+  or >2-D input
+- Closes #423
+- ci(release): pin PyPI and docs to the version-bump commit via a release-ref handoff (#420)
+- Rework the three release workflows so the tree that PyPI and the docs
+site publish is exactly the commit that received the version bump and
+lockfile sync, and so releases cannot race or half-publish.
+- - github-release: serialize dispatches with a concurrency group; split
+  into prepare -> pure-wheel-test -> release -> cleanup-on-failure;
+  prepare resolves or auto-creates release/auto-<run_id>-<attempt> from
+  main (rejecting release-branch=main, verifying a given branch exists on
+  origin) so the wheel test and release run on one branch; record the
+  released commit SHA as a release-ref artifact (7-day retention); open
+  the release PR with continue-on-error; delete an orphaned auto-branch
+  on failure
+- pypi-release: trigger on workflow_run success behind a fork guard,
+  download release-ref by run-id, resolve and check out the recorded SHA
+  (empty-ref guard), so PyPI ships the bumped, locked tree rather than
+  the dispatched head_branch
+- github-pages-mkdocs: feed the same release-ref to build-strict and
+  deploy-release so the --strict gate and versioned-docs deploy act on
+  the released commit, not pre-bump main (prevents publishing old docs
+  and regressing the latest alias); fork-guard and serialize
+  deploy-release; assert release.tag_name matches the pyproject version
+- harden: build-strict skips a failed upstream release; the docs-prune
+  step runs under set -euo pipefail; a draft release withholds the
+  artifact so it no longer publishes to PyPI or deploys docs
+- Mirrors Digital-Earth's merged release-ref design.
+- Closes #422
+
 ## 0.46.2 (2026-11-26)
 
 

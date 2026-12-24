@@ -1,6 +1,6 @@
 [project]
 name = "cleopatra"
-version = "0.46.2"
+version = "0.47.0"
 description = "visualization package"
 readme = "README.md"
 requires-python = ">=3.11,<4"
