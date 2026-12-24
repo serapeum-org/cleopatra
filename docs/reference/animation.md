@@ -58,7 +58,9 @@ Note none of these see pixel counts — the palette is built from each colour on
 distinct colours, not by area:
 
 ```python
-save_animation(anim, "clip.gif", fps=12, quantize_method="median")
+from cleopatra.glyphs.base.animation import save_animation
+
+save_animation(anim, "clip.gif", fps=12, quantize_method="median")  # anim: any FuncAnimation
 ```
 
 !!! warning "Render the intermediate with `pix_fmt="yuv444p"` if a GIF will be derived from it"

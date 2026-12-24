@@ -33,7 +33,7 @@ from cleopatra.glyphs.gridded.array_glyph import ArrayGlyph
 
 glyph = ArrayGlyph(
     np.random.random((20, 20)),
-    extent=[1_000_000.0, 1_200_000.0, 6_000_000.0, 6_200_000.0],
+    extent=[1_000_000.0, 6_000_000.0, 1_200_000.0, 6_200_000.0],  # west, south, east, north
 )
 glyph.plot()
 

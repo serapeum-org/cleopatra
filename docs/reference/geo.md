@@ -1,15 +1,15 @@
 # Geographic basemap methods (glyphs)
 
 The glyphs that plot geographic data — `ArrayGlyph`, `MeshGlyph`, `VectorGlyph`,
-`FlowGlyph`, `PolygonGlyph`, and `ScatterGlyph` — inherit
-`cleopatra.basemap.geo.GeoMixin`, which adds a settable `crs` property plus five
-convenience methods that drop a basemap onto the glyph's **own axes** without
+`FlowGlyph`, `PolygonGlyph`, `ScatterGlyph`, and `HexbinGlyph` — inherit
+`cleopatra.basemap.geo.GeoMixin`, which adds a settable `crs` property plus seven
+convenience methods that draw a basemap or map furniture onto the glyph's **own axes** without
 importing the standalone helpers:
 
 - `crs` — a validated coordinate-reference-system property (int EPSG code, CRS
-  string, or `None`); it defaults the `crs=` of `add_tiles` / `add_features` when
-  you omit it, and is validated on assignment.
-- `add_tiles` → forwards to the internal `cleopatra.basemap.tiles._add_tiles`
+  string, or `None`); it defaults the `crs=` of `add_tiles` / `add_features` / `add_relief`
+  when you omit it, and is validated on assignment.
+- `add_tiles` — a [web-tile basemap](tiles.md) from an XYZ provider or an [OGC service](ogc.md)
 - `add_features` → [`cleopatra.basemap.reference.add_features`](reference-data.md)
 - `add_relief` → [`cleopatra.basemap.reference.add_relief`](reference-data.md)
 - `add_reference_map` — a one-call CAMS-style reference-map preset
@@ -25,8 +25,22 @@ importing the standalone helpers:
 Each basemap method is a thin wrapper: it draws on `self.ax` (the axes produced
 when you plot the glyph) and forwards its arguments to the matching standalone
 function, which remains the single source of truth. Chart and statistical glyphs
-(`LineGlyph`, `HistogramGlyph`, `KDEGlyph`) deliberately do **not** inherit
+(`LineGlyph`, `HistogramGlyph`, `KDEGlyph`, `BarGlyph`, `PieGlyph`, `ViolinGlyph`) deliberately do **not** inherit
 these geo-only methods.
+
+`ArrayGlyph.plot` and `ArrayGlyph.animate` can draw the whole backdrop in the same call through `basemap=`: `True`
+for the default relief, coastline and borders, or a `Basemap` listing the `Feature` layers you want:
+
+```python
+import numpy as np
+from cleopatra.basemap.geo import Basemap, Feature
+from cleopatra.glyphs.gridded.array_glyph import ArrayGlyph
+
+field = np.random.default_rng(0).random((20, 30))
+glyph = ArrayGlyph(field, extent=[-20, 30, 40, 70])  # west, south, east, north
+backdrop = Basemap(relief=False, features=[Feature("coastline", colors="0.2")], resolution="110m")
+glyph.plot(basemap=backdrop)
+```
 
 The module also exposes the standalone `add_point_labels` and `available_map_styles`
 functions and the `REFERENCE_MAP_STYLES` preset dict (copy or read it to build a
@@ -72,8 +86,8 @@ add_features(ax, "coastline", "110m")
 
 !!! note
     Call these **after** plotting (so the glyph has an axes), or pass an explicit
-    `ax=`. `add_relief` and `crs=` reprojection require the `cleopatra[tiles]`
-    extra; drawing vector layers in EPSG:4326 needs only numpy + matplotlib.
+    `ax=`. `add_tiles` and `crs=` reprojection require the `cleopatra[tiles]`
+    extra; vector layers and relief in EPSG:4326 do not.
 
 ## Module Documentation
 

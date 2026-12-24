@@ -27,7 +27,7 @@ graph TD
     end
 
     subgraph geomixin["Geo mixin"]
-        geo["<b>geo</b><br/>GeoMixin — crs · add_tiles<br/>add_features · add_relief<br/>add_reference_map · add_labels"]
+        geo["<b>geo</b><br/>GeoMixin — crs · add_tiles<br/>add_features · add_relief<br/>add_reference_map · add_labels<br/>add_scale_bar · add_north_arrow"]
     end
 
     subgraph visualizers["Visualizers — subclass Glyph"]
@@ -36,34 +36,48 @@ graph TD
         scatter_glyph["<b>scatter_glyph</b><br/>ScatterGlyph<br/>point clouds"]
         vector_glyph["<b>vector_glyph</b><br/>VectorGlyph<br/>vector fields"]
         flow_glyph["<b>flow_glyph</b><br/>FlowGlyph<br/>flow paths"]
-        line_glyph["<b>line_glyph</b><br/>LineGlyph<br/>line / bar / band"]
+        line_glyph["<b>line_glyph</b><br/>LineGlyph<br/>line · bar · band · errorbar<br/>step · stairs · stackplot"]
         polygon_glyph["<b>polygon_glyph</b><br/>PolygonGlyph<br/>polygon collections"]
         kde_glyph["<b>kde_glyph</b><br/>KDEGlyph<br/>2D kernel density"]
         hexbin_glyph["<b>hexbin_glyph</b><br/>HexbinGlyph<br/>hexagonal binning"]
     end
 
-    subgraph standalone["Standalone stats / categorical"]
-        histogram_glyph["<b>histogram_glyph</b><br/>HistogramGlyph<br/>histogram · boxplot · multiboxplot · stripes"]
+    subgraph categorical["Distribution / categorical charts — subclass Glyph"]
         bar_glyph["<b>bar_glyph</b><br/>BarGlyph<br/>categorical bars · stacked / grouped"]
         pie_glyph["<b>pie_glyph</b><br/>PieGlyph<br/>categorical pie wedges"]
+        violin_glyph["<b>violin_glyph</b><br/>ViolinGlyph<br/>violin plots"]
+    end
+
+    subgraph standalone["Standalone — do not subclass Glyph"]
+        histogram_glyph["<b>histogram_glyph</b><br/>HistogramGlyph<br/>histogram · boxplot · multiboxplot · stripes"]
+        globe_glyph["<b>textured_globe_glyph</b><br/>TexturedGlobeGlyph<br/>3-D textured globe"]
+    end
+
+    subgraph composers["Composers / overlays"]
+        templates["<b>templates</b><br/>publication_map<br/>one-call styled map"]
+        cyclone["<b>cyclone</b><br/>CycloneOverlay<br/>storm tracks on an animation"]
     end
 
     subgraph support["Supporting utilities"]
-        styles["<b>styles</b><br/>Styles · Scale · ColorScale<br/>MidpointNormalize · classify · resolve_sizes · legends"]
-        colors["<b>colors</b><br/>Colors · haze data styles<br/>hex/RGB · colormaps · alpha-scaled layers"]
+        styles["<b>styles · scaling · params · colorbar</b><br/>ColorScaling · Contour · Classify · DataStyle · ColorBar<br/>classify · resolve_sizes · legends"]
+        colors["<b>colors · palettes · perceptual</b><br/>Colors · DATA_STYLES presets · palette registry<br/>hex/RGB · colormaps · alpha-scaled layers"]
+        furniture["<b>furniture · graticule · watermark</b><br/>scale bar · north arrow · lon/lat ticks<br/>logo and brand text"]
         animation["<b>animation</b><br/>save_animation · to_gif/mp4 · embed_gif<br/>GIF/WebP/MP4/MOV/AVI · bundled ffmpeg"]
         projection["<b>projection</b><br/>apply_projection_frame<br/>orthographic globe presets"]
-        config["<b>config</b><br/>Config — matplotlib backend helper"]
+        solar["<b>solar</b><br/>day/night terminator · Tissot circles"]
+        config["<b>config</b><br/>Config — backend helper · cache directory"]
     end
 
-    subgraph optional["Optional — cleopatra[tiles]"]
-        tiles["<b>tiles</b><br/>add_tiles · fetch / stitch helpers<br/>XYZ web-tile basemaps"]
+    subgraph basemaps["Basemap data sources"]
+        tiles["<b>tiles · ogc</b> — needs cleopatra[tiles]<br/>stitch_basemap · WMSProvider · WMTSProvider<br/>XYZ / WMS / WMTS basemaps"]
         reference["<b>reference</b><br/>add_features · add_relief<br/>Natural Earth · hypsometric relief"]
     end
 
-    array_glyph & mesh_glyph & scatter_glyph & vector_glyph & flow_glyph & line_glyph & polygon_glyph & kde_glyph ==>|extends| glyph
-    histogram_glyph & bar_glyph & pie_glyph ==>|extends| glyph
-    array_glyph & mesh_glyph & scatter_glyph & vector_glyph & flow_glyph & polygon_glyph -.->|mixes in| geo
+    array_glyph & mesh_glyph & scatter_glyph & vector_glyph & flow_glyph & line_glyph & polygon_glyph & kde_glyph & hexbin_glyph ==>|extends| glyph
+    bar_glyph & pie_glyph & violin_glyph ==>|extends| glyph
+    array_glyph & mesh_glyph & scatter_glyph & vector_glyph & flow_glyph & polygon_glyph & hexbin_glyph -.->|mixes in| geo
+    templates -->|builds| array_glyph
+    cyclone -.->|drawn by animate| array_glyph
     geo -->|basemap tiles| tiles
     geo -->|coastlines · relief| reference
     glyph -->|color scales · classification| styles
@@ -72,36 +86,42 @@ graph TD
 
 - `glyph` provides the shared `Glyph` base class (figure/axes lifecycle, colorbars, color norms, ticks, classification,
   animation).
-- The user-facing visualizers all subclass `Glyph` and share its colour-mapping/colorbar pipeline — `array_glyph`
-  (`ArrayGlyph`, `FacetGrid`), `mesh_glyph` (`MeshGlyph`), `scatter_glyph` (`ScatterGlyph`), `vector_glyph`
-  (`VectorGlyph`), `flow_glyph` (`FlowGlyph`), `line_glyph` (`LineGlyph`), `polygon_glyph` (`PolygonGlyph`),
-  `kde_glyph` (`KDEGlyph`), and `hexbin_glyph` (`HexbinGlyph`). The statistical / categorical charts —
-  `histogram_glyph` (`HistogramGlyph`), `bar_glyph` (`BarGlyph`), and `pie_glyph` (`PieGlyph`) — stand alone (they
-  subclass `Glyph` but do not mix in `GeoMixin`).
+- The user-facing visualizers subclass `Glyph` and share its figure/axes handling and colour-mapping / colorbar
+  pipeline: `array_glyph` (`ArrayGlyph`, `FacetGrid`), `mesh_glyph` (`MeshGlyph`), `scatter_glyph`
+  (`ScatterGlyph`), `vector_glyph` (`VectorGlyph`), `flow_glyph` (`FlowGlyph`), `line_glyph` (`LineGlyph`),
+  `polygon_glyph` (`PolygonGlyph`), `kde_glyph` (`KDEGlyph`), and `hexbin_glyph` (`HexbinGlyph`). So do the
+  distribution / categorical charts `bar_glyph` (`BarGlyph`), `pie_glyph` (`PieGlyph`), and `violin_glyph`
+  (`ViolinGlyph`).
+- Two classes stand alone and do **not** subclass `Glyph`: `histogram_glyph` (`HistogramGlyph`) and
+  `textured_globe_glyph` (`TexturedGlobeGlyph`, the one 3-D glyph).
 - `geo` provides `GeoMixin`, mixed into the seven geographic visualizers — `array_glyph`, `mesh_glyph`,
-  `scatter_glyph`, `vector_glyph`, `flow_glyph`, `polygon_glyph`, and `hexbin_glyph` (not `line_glyph`, `kde_glyph`,
-  or `histogram_glyph`) — adding a
-  settable `crs` plus one-call basemap helpers on the glyph's own axes: `add_tiles`, `add_features`, `add_relief`,
-  `add_reference_map`, and `add_labels`.
-- `tiles` and `reference` are the optional (`cleopatra[tiles]`) basemap data sources `geo` wraps — `tiles`
-  fetches/stitches XYZ web-tile mosaics, `reference` draws fixed public Natural Earth vector layers and a hypsometric
-  relief raster.
-- `colors`, `styles`, `animation`, `projection`, and `config` are supporting utilities (colour conversions plus
-  composable "haze"-style data layers via `apply_data_style` and alpha-scaled image/mesh rendering; predefined
-  styles, `MidpointNormalize`, `ColorScale`, value→size mapping, `classify` classification schemes and legend
-  builders; glyph-independent animation save/embed helpers spanning GIF/WebP/MP4/MOV/AVI with a bundled-ffmpeg
-  fallback; static projected map frames plus orthographic globe reprojection presets; and the matplotlib-backend
-  helper).
+  `scatter_glyph`, `vector_glyph`, `flow_glyph`, `polygon_glyph`, and `hexbin_glyph`. It adds a settable `crs` plus
+  one-call helpers on the glyph's own axes: `add_tiles`, `add_features`, `add_relief`, `add_reference_map`,
+  `add_labels`, `add_scale_bar`, and `add_north_arrow`.
+- `tiles`, `ogc`, and `reference` are the basemap data sources `geo` wraps. `tiles` fetches and stitches XYZ web-tile
+  mosaics and `ogc` serves WMS / WMTS through the same path (both need the `cleopatra[tiles]` extra); `reference`
+  draws fixed public Natural Earth vector layers and a hypsometric relief raster, and needs the extra only to
+  reproject them.
+- `styling` holds the shared look: the grouped option objects (`ColorScaling`, `Contour`, `CellValues`, `Classify`,
+  `DataStyle`, `ColorBar`), classification schemes, value→size mapping and legend builders, colour conversion and
+  the `DATA_STYLES` presets, the palette registry and perceptual colormap tools, and the map furniture, graticule
+  and watermark helpers.
+- `animation`, `projection`, `solar`, `templates`, and `config` cover animation save/embed (GIF/WebP/MP4/MOV/AVI with a
+  bundled ffmpeg), projected map frames and globe presets, the day/night terminator, the one-call `publication_map`,
+  and the backend / cache-directory settings.
 
 ## Main Features
 
 ### ArrayGlyph -- Raster / Array Visualization
-- Plot 2D numpy arrays with automatic colorbar and customizable color scales (linear, power, symmetric log-norm,
-  boundary-norm, midpoint).
+- Plot 2D numpy arrays with automatic colorbar and customizable color scales (linear, power, log, symmetric log,
+  boundary, midpoint, histogram-equalized), or bin them into discrete classes with `Classify`.
+- Render as an image, `pcolormesh`, or line / filled contours, and lay out a stack as a grid of subplots with
+  `facet(FacetLayout(...))`.
 - Display cell values and overlay point markers on the plot.
 - Animate 3D single-band stacks or 4D RGB/RGBA true-colour stacks over time, and export to GIF, WebP, MP4, MOV, or
   AVI (bundled ffmpeg -- no separate install needed).
 - Drop in a CAMS-style basemap (coastlines, borders, graticule) with a single `add_reference_map` call.
+- Draw a tropical-cyclone track, or any overlay of your own, on every frame of an animation.
 
 <p align="center">
   <img src="docs/images/array_glyph/array-plot.png" width="45%" alt="Array Plot" />
@@ -112,6 +132,7 @@ graph TD
 - Visualize UGRID-style unstructured mesh data using triangulation (`tripcolor`, `tricontourf`).
 - Render wireframe outlines via `LineCollection`.
 - Accepts raw numpy arrays of node coordinates and face-node connectivity.
+- Draw a vector field on the mesh as arrows or wind barbs with `plot_vector_field`.
 - Animate time-varying mesh data.
 
 <p align="center">
@@ -121,7 +142,7 @@ graph TD
 
 ### HistogramGlyph -- Distribution Plots
 - Create histograms for 1D and 2D datasets with customizable bins, colors, and transparency.
-- Draw boxplots, multi-boxplots, and strip plots.
+- Draw boxplots, boxplots at explicit positions (`multiboxplot`), and warming stripes.
 
 <p align="center">
   <img src="docs/images/histogram_glyph/one-histogram.png" width="45%" alt="Histogram" />
@@ -136,6 +157,10 @@ graph TD
 ### PieGlyph -- Categorical Pie Charts
 - Draw one wedge per category, sized by each value's share of the total, with per-wedge percentage labels or a
   category legend. Negative or all-zero values are rejected.
+
+### ViolinGlyph -- Violin Plots
+- Draw one violin per dataset, from a 1D array, the columns of a 2D array, or a list of arrays of different lengths,
+  with optional mean, median, and extrema markers.
 
 ### ScatterGlyph -- Point Clouds
 - Plot 2D point clouds, colour-mapped by a per-point `values` array with a matching colorbar.
@@ -164,9 +189,10 @@ graph TD
   <img src="docs/images/flow_glyph/flow-paths.png" width="60%" alt="Colour- and width-encoded flow paths" />
 </p>
 
-### LineGlyph -- Line / Bar / Band Plots
-- Line, bar, and `fill_between` (band) plots. `line` accepts 1D or 2D `y` (one series per column); `bar` takes a
-  single 1D series.
+### LineGlyph -- Line, Bar, Band, Step, and Area Plots
+- `line`, `step`, `fill_between` (band), and `stackplot` accept 1D or 2D `y` (one series per column); `bar`, `errorbar`,
+  and `stairs` take a single 1D series.
+- `glow=True` adds a soft neon halo beneath the lines.
 
 <p align="center">
   <img src="docs/images/line_glyph/lines.png" width="45%" alt="Multi-series line plot" />
@@ -196,12 +222,13 @@ graph TD
 
 ### Geospatial basemaps -- GeoMixin
 - `ArrayGlyph`, `MeshGlyph`, `ScatterGlyph`, `VectorGlyph`, `FlowGlyph`, `PolygonGlyph`, and `HexbinGlyph` mix in
-  `GeoMixin`, adding a
-  settable `crs` plus one-call basemap helpers on `glyph.ax`: `add_tiles` (XYZ web-tile mosaics), `add_features` /
-  `add_relief` (Natural Earth coastlines, borders, states, land, ocean, rivers, lakes, urban areas, cities, and a
-  hypsometric relief backdrop), a one-call `add_reference_map` preset (`"light"`, `"dark"`, or `"auto"`), and
-  `add_labels` for city/point labels.
-- `tiles` and the fixed-public-dataset `reference` layers require the `cleopatra[tiles]` extra.
+  `GeoMixin`, adding a settable `crs` plus one-call basemap helpers on `glyph.ax`: `add_tiles` (XYZ web-tile mosaics, or
+  a WMS / WMTS service through `WMSProvider` / `WMTSProvider`), `add_features` / `add_relief` (Natural Earth coastlines,
+  borders, states, land, ocean, rivers, lakes, urban areas, cities, and a hypsometric relief backdrop), a one-call
+  `add_reference_map` preset (`"light"`, `"dark"`, or `"auto"`), `add_labels` for city/point labels, and `add_scale_bar`
+  / `add_north_arrow`.
+- Web tiles and any reprojection (`crs=`) need the `cleopatra[tiles]` extra. Reference layers and relief on a lon/lat
+  axes do not.
 
 <p align="center">
   <img src="docs/images/reference/geo-scatter.png" width="45%" alt="ScatterGlyph with a coastline basemap" />
@@ -209,23 +236,37 @@ graph TD
 </p>
 
 ### Composable data styles & globe projections
-- `colors.apply_data_style` renders one or more layers with a named preset (currently `"haze"`, an aerosol /
-  organic-matter / dust look) -- per-pixel opacity tied to value via `alpha_scaled_image` / `alpha_scaled_mesh`, plus a
-  swatch legend, in one call.
+- About 200 named presets in `DATA_STYLES` (temperature, precipitation, wind, ocean, air quality, radar, satellite,
+  topography, scientific colormaps, ...) set the colormap, value limits, and legend: pass
+  `data_style=DataStyle(style="temperature_2m")` to a glyph, or call `colors.apply_data_style` on any axes.
+- Multi-layer presets such as `"haze"` (organic matter + dust) tie per-pixel opacity to the value, so layers blend.
+- `templates.publication_map` combines a preset, a projection, a title, and an optional relief backdrop in one call.
 - `projection.apply_projection_style` reprojects `(lon, lat, data)` onto an orthographic "globe" view (or leaves it
   flat) via named presets, pairing with `apply_data_style` to build CAMS-style globe animations in a few lines.
   The orthographic helpers require the `cleopatra[tiles]` extra (`pyproj`).
+- `TexturedGlobeGlyph` drapes a lon/lat texture over a tilted 3-D sphere, with optional sunlight, and can spin it.
+- `basemap.solar` shades the night side of a flat map (`add_nightshade`) and draws Tissot circles (`add_tissot`).
+
+### Map furniture and branding
+- `add_scale_bar` (with metric, imperial, or astronomical units), `add_north_arrow`, and `LonLatFormatter` for
+  `40.5°N`-style tick labels.
+- `histogram_colorbar` draws the distribution of the values beside the colorbar.
+- `glyph.stamp_mark` and `glyph.stamp_watermark` put a logo or brand text on the finished figure.
 
 ### Colors -- Color Utilities
 - Convert between hex, RGB (0-255), and normalized RGB (0-1) formats.
 - Extract color ramps from images and create custom matplotlib colormaps.
-- Ready-made "haze" colormaps and alpha-scaled rendering helpers for the composable data styles above.
+- A registry of named palettes, plus tools to build perceptually even sequential, diverging, and categorical ones.
+- Use cmocean, cmasher, and other namespaced colormaps by name (`cmap="cmocean:thermal"`) with the
+  `cleopatra[science-colors]` extra.
 
 ### Styling with grouped options
-- Every glyph's `plot()` / `animate()` takes small, discoverable **typed objects** instead of a long list of loose
-  keyword arguments: `color=ColorScaling(...)`, `contour=Contour(levels=...)`, `cells=CellValues(...)`,
-  `classify=Classify(...)`, `data_style=DataStyle(style=..., hillshade=...)`, and `colorbar=ColorBar(...)`.
-- `ArrayGlyph` adds `points=PointOverlay(...)`, `frame_label=FrameLabel(...)`, `facet(labels=PanelLabels(...))`, and
+- The colour-mapped glyphs' `plot()` / `animate()` take small, discoverable **typed objects** instead of a long list of
+  loose keyword arguments. Each glyph accepts the ones that apply to it: `color=ColorScaling(...)`,
+  `contour=Contour(levels=...)`, `cells=CellValues(...)`, `classify=Classify(...)`, `data_style=DataStyle(style=...,
+  hillshade=...)`, and `colorbar=ColorBar(...)`.
+- `ArrayGlyph` adds `points=PointOverlay(...)`, `animate(playback=Animation(frame_label=FrameLabel(...)))`,
+  `facet(FacetLayout(labels=PanelLabels(...)))`, and
   `ArrayGlyph(array, rgb_bands=RgbBands([r, g, b], surface_reflectance=..., percentile=...))` for RGB composites.
 - Migrating from the old loose-keyword API (e.g. `rgb=`, `cutoff=`, `col_coords=`, `text_colors=`)? See the
   [migration guide](https://serapeum-org.github.io/cleopatra/latest/migration/).
@@ -237,8 +278,11 @@ graph TD
 ```bash
 pip install cleopatra
 
-# with the optional web-tile basemap support (the add_tiles glyph method)
+# with web-tile basemaps, reprojection, and globe projections
 pip install "cleopatra[tiles]"
+
+# with namespaced scientific colormaps such as "cmocean:thermal"
+pip install "cleopatra[science-colors]"
 ```
 
 ### conda
@@ -252,7 +296,7 @@ conda install -c conda-forge cleopatra-tiles
 
 The conda packages are built from the
 [cleopatra-feedstock](https://github.com/conda-forge/cleopatra-feedstock)
-(the `cleopatra-tiles` output bundles `pillow`, `pyproj`, and `xyzservices`).
+(the `cleopatra-tiles` output adds the `tiles` extra).
 
 ### From source (latest development version)
 
@@ -281,7 +325,7 @@ from cleopatra.glyphs.stats.histogram_glyph import HistogramGlyph
 
 data = np.random.normal(0, 1, 1000)
 stat = HistogramGlyph(data)
-fig, ax = stat.histogram(bins=30)
+fig, ax, hist = stat.histogram(bins=30)
 ```
 
 ### Plot an unstructured mesh
@@ -340,11 +384,14 @@ glyph.add_reference_map("light")  # coastlines, borders, and a lon/lat graticule
 
 - Python >= 3.11
 - numpy >= 2.0.0
-- matplotlib >= 3.9
+- matplotlib >= 3.11
+- pillow >= 13.0.0
+- imageio-ffmpeg >= 0.6.0
+- hpc-utils >= 0.1.4
 
 Ships with a bundled ffmpeg binary (via `imageio-ffmpeg`), so `save_animation` can export MP4/MOV/AVI without a
-separate system install. Geospatial basemaps and globe-projection presets (`GeoMixin`, `cleopatra.basemap.tiles`,
-`cleopatra.basemap.reference`, and the orthographic helpers in `cleopatra.basemap.projection`) need the `cleopatra[tiles]` extra.
+separate system install. Web-tile basemaps (`add_tiles`), reprojection with `crs=`, and the globe presets in
+`cleopatra.basemap.projection` need the `cleopatra[tiles]` extra (`pyproj` and `xyzservices`).
 
 ## Documentation
 

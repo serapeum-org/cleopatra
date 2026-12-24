@@ -21,7 +21,7 @@ wind-radii, which are read in those same units). Fetching the track data is out 
 scope for cleopatra -- pass an in-memory table (a `pandas.DataFrame` or a plain
 `dict` of arrays); pandas is not required.
 
-Example:
+Examples:
     >>> import numpy as np
     >>> from cleopatra.glyphs.gridded.cyclone import CycloneOverlay
     >>> track = {
@@ -300,8 +300,12 @@ class CycloneOverlay:
         palette: Saffir-Simpson `(label, min_kt, colour)` categories.
         rapid_intensification_kt: Wind gain over 24 h that marks rapid
             intensification (a bolder, twice-as-fast ripple). Defaults to 30 kt.
-        show_track / show_glow / show_wind_radii / show_ripple / show_tags:
-            Per-effect switches, all on by default.
+        show_track: Draw the category-coloured track. On by default.
+        show_glow: Draw the eye glow. On by default.
+        show_wind_radii: Draw the wind radii, when the track has them. On by
+            default.
+        show_ripple: Draw the ripple ring. On by default.
+        show_tags: Draw the name tag. On by default.
         tag_offset: `(dx, dy)` in data units from the eye to the name tag.
 
     Attributes:

@@ -17,12 +17,12 @@ files and **never import GDAL or geopandas**.
 
 ## Dependencies
 
-`add_features` in EPSG:4326 needs nothing beyond `numpy` + `matplotlib`: the
-layers are pre-converted to gzipped GeoJSON and read with the standard library.
-Two paths use the optional `cleopatra[tiles]` extra:
+On a lon/lat (EPSG:4326) axes, both functions work with a plain `cleopatra` install:
+the vector layers are gzipped GeoJSON read with the standard library, and the relief
+PNG is decoded with Pillow, a core dependency.
 
-- `add_relief` decodes a PNG with **Pillow**.
-- `add_features(..., crs=...)` reprojection uses **pyproj**.
+Passing any other `crs=` to `add_features` or `add_relief` reprojects with **pyproj**,
+which comes with the optional `cleopatra[tiles]` extra:
 
 === "pip"
 
@@ -36,8 +36,7 @@ Two paths use the optional `cleopatra[tiles]` extra:
     conda install -c conda-forge cleopatra-tiles
     ```
 
-If a required package is missing, the function raises a clear `ImportError` with
-the install hint.
+Without it, the call raises a clear `ImportError` with the install hint.
 
 ## Usage
 

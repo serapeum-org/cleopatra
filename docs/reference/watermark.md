@@ -126,11 +126,8 @@ glyph.stamp_watermark("earthlens", credit="github.com/serapeum-org/earthlens")
 import numpy as np
 from cleopatra.glyphs.gridded.array_glyph import ArrayGlyph
 
-glyph = ArrayGlyph(np.arange(60.0).reshape(6, 10))
-glyph.plot()
-
-fig = plt.figure(figsize=(12, 8))
-fig.add_subplot(111).imshow(np.random.default_rng(0).random((60, 90)), cmap="magma")
+glyph = ArrayGlyph(np.random.default_rng(0).random((60, 90)), figsize=(12, 8))
+fig, ax = glyph.plot(cmap="magma")
 
 # a file on disk...
 glyph.stamp_mark("brand/logo.png", frac=0.12, corner="lower right")

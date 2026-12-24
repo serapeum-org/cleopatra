@@ -6,9 +6,10 @@
 
 - Python (3.11 or later)
 - [numpy](https://www.numpy.org/) (2.0.0 or later)
-- [matplotlib](https://matplotlib.org/) (3.9 or later)
-- [imageio-ffmpeg](https://github.com/imageio/imageio-ffmpeg) — ships a static FFmpeg binary used for animation
-  export to MP4 / MOV / AVI
+- [matplotlib](https://matplotlib.org/) (3.11 or later)
+- [pillow](https://python-pillow.org/) (13.0.0 or later) — GIF / WebP export, image handling, and relief decoding
+- [imageio-ffmpeg](https://github.com/imageio/imageio-ffmpeg) (0.6.0 or later) — ships a static FFmpeg binary used for
+  animation export to MP4 / MOV / AVI
 - [hpc-utils](https://github.com/serapeum-org/hpc) (0.1.4 or later)
 
 !!! note
@@ -19,18 +20,25 @@
 
 ### Optional dependencies — the `tiles` extra
 
-The geospatial basemap features need three extra packages: the web-tile basemap helper
-(the `add_tiles` glyph method, including the OGC WMS/WMTS providers in
-`cleopatra.basemap.ogc`), the reference-data layers (`cleopatra.basemap.reference.add_relief`
-for relief PNG decoding, and `cleopatra.basemap.reference.add_features(..., crs=...)` for
-reprojection), the orthographic globe presets in `cleopatra.basemap.projection`, and CRS
-reprojection on the geographic glyphs (`GeoMixin.add_tiles` / `add_features` / `add_relief`
-/ `add_reference_map`). They are bundled in the `cleopatra[tiles]` extra (pip) / the
-`cleopatra-tiles` package (conda) and are otherwise not installed:
+Some geospatial features need two extra packages:
 
-- [pillow](https://python-pillow.org/) (12.1.1 or later)
+- web-tile basemaps: the `add_tiles` glyph method, including the OGC WMS/WMTS providers in
+  `cleopatra.basemap.ogc`;
+- reprojection: any `crs=` other than EPSG:4326 on `add_features`, `add_relief`, `add_reference_map` or
+  `add_nightshade`, and on a glyph's own `crs`;
+- the orthographic globe presets in `cleopatra.basemap.projection`.
+
+Reference layers and relief drawn on a plain lon/lat axes work without them. The packages are bundled in
+the `cleopatra[tiles]` extra (pip) / the `cleopatra-tiles` package (conda) and are otherwise not installed:
+
 - [pyproj](https://pyproj4.github.io/pyproj/) (3.7.2 or later)
 - [xyzservices](https://xyzservices.readthedocs.io/) (2026.3.0 or later)
+
+### Optional dependencies — the `science-colors` extra
+
+Namespaced scientific colormaps, such as `cmap="cmocean:thermal"` or `cmap="cmasher:ember"`, are looked up in the
+[cmap](https://cmap-docs.readthedocs.io/) package (0.7.2 or later), installed by `cleopatra[science-colors]`. Plain
+matplotlib names never need it.
 
 It is recommended to install `cleopatra` into a virtual environment so its
 requirements do not interfere with your system Python.
@@ -48,16 +56,18 @@ conda install -c conda-forge cleopatra-tiles
 
 The conda packages are built from the
 [cleopatra-feedstock](https://github.com/conda-forge/cleopatra-feedstock); the
-`cleopatra-tiles` output simply pulls in `cleopatra` plus the four `[tiles]`
-dependencies.
+`cleopatra-tiles` output pulls in `cleopatra` plus the `[tiles]` dependencies.
 
 ## pip
 
 ```bash
 pip install cleopatra
 
-# with the optional web-tile basemap support (the add_tiles glyph method)
+# with web-tile basemaps, reprojection, and globe projections
 pip install "cleopatra[tiles]"
+
+# with namespaced scientific colormaps
+pip install "cleopatra[science-colors]"
 ```
 
 ## From sources

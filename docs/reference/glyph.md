@@ -6,8 +6,9 @@ normalization (including value classification), colorbar creation, tick
 control, point overlays, and animation saving.
 
 `ArrayGlyph`, `MeshGlyph`, `ScatterGlyph`, `VectorGlyph`, `FlowGlyph`,
-`LineGlyph`, `PolygonGlyph`, and `KDEGlyph` all inherit from `Glyph` and share
-its colour-mapping / colorbar pipeline. `HistogramGlyph` stands alone.
+`LineGlyph`, `PolygonGlyph`, `KDEGlyph`, `HexbinGlyph`, `BarGlyph`, `PieGlyph`, and
+`ViolinGlyph` all inherit from `Glyph`. `HistogramGlyph` and `TexturedGlobeGlyph`
+stand alone.
 
 ## Class Documentation
 

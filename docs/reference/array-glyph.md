@@ -2,7 +2,7 @@
 
 The `ArrayGlyph` class visualizes 2-D and 3-D `numpy` arrays: static plots with
 colorbars, cell-value labels and point overlays, faceted grids of subplots, and
-animations exported to GIF / MP4 / MOV / AVI.
+animations exported to GIF / WebP / MP4 / MOV / AVI.
 
 ## Class Documentation
 
@@ -30,8 +30,9 @@ animations exported to GIF / MP4 / MOV / AVI.
 `cleopatra.glyphs.gridded.array_glyph`) in place of the loose keyword arguments they replaced:
 `rgb_bands=RgbBands(...)` for RGB compositing, `points=PointOverlay(...)` for a point overlay,
 `playback=Animation(...)` for the `animate` playback settings (frame `interval`, the
-`frame_label=FrameLabel(...)` time label, `cell_value_text_colors`, and the lazy `data_getter`),
-and `labels=PanelLabels(...)` to title `facet` panels by coordinate.
+`frame_label=FrameLabel(...)` time label, `cell_value_text_colors`, the lazy `data_getter`, per-frame
+`overlays`, `sub_frames`, and the `progress_bar`), and `FacetLayout(...)` for the `facet` grid, with
+`labels=PanelLabels(...)` to title its panels by coordinate.
 
 ::: cleopatra.glyphs.gridded.array_glyph.RgbBands
     options:
@@ -58,12 +59,22 @@ and `labels=PanelLabels(...)` to title `facet` panels by coordinate.
       show_root_heading: true
       heading_level: 3
 
+::: cleopatra.glyphs.gridded.array_glyph.FrameOverlay
+    options:
+      show_root_heading: true
+      heading_level: 3
+
+::: cleopatra.glyphs.gridded.array_glyph.FacetLayout
+    options:
+      show_root_heading: true
+      heading_level: 3
+
 ::: cleopatra.glyphs.gridded.array_glyph.PanelLabels
     options:
       show_root_heading: true
       heading_level: 3
 
-## What's new
+## Feature overview
 
 - **`plot(kind=...)`** — choose the renderer: `"auto"` (default — `pcolormesh` when
   `coords=` was given, otherwise `imshow`), `"imshow"`, `"pcolormesh"`, `"contour"`,
@@ -75,7 +86,7 @@ and `labels=PanelLabels(...)` to title `facet` panels by coordinate.
   `contour=Contour(levels=...)`.
 - **`plot(classify=Classify(scheme=..., k=...))`** — colour the raster by discrete data classes
   (a choropleth for grids) with a stepped colorbar, using the same `Classify` object the
-  scatter / vector / flow / polygon glyphs take. Named schemes (`"quantiles"`,
+  scatter / vector / flow / polygon / hexbin glyphs take. Named schemes (`"quantiles"`,
   `"equal_interval"`, `"natural_breaks"`, `"boxplot"`, `"headtail_breaks"`, ... — see
   [`classify`](styles-glyph.md#classification-classify) for the full table) or explicit
   edges (`Classify(scheme=[0, 10, 50, 100, 500])`), numpy only. `facet` / `animate`
@@ -93,13 +104,20 @@ and `labels=PanelLabels(...)` to title `facet` panels by coordinate.
   panels by coordinate value instead of the integer slice index, and `axes=` to draw the panels
   into axes you already created (see the `axes=` reference below).
 - **`animate(..., playback=Animation(data_getter=callable))`** — the `Animation` object bundles
-  the playback settings (`interval`, `frame_label`, `cell_value_text_colors`, `data_getter`);
+  the playback settings;
   `data_getter` supplies each frame lazily (e.g. a NetCDF time slab) instead of holding the whole
   stack in memory.
+- **`Animation(overlays=[...], sub_frames=n, progress_bar=True)`** — draw your own artists on every
+  frame through the `FrameOverlay` protocol (the [cyclone overlay](cyclone.md) is a ready-made one),
+  hold each data frame for `n` rendered frames so overlays can move smoothly, and show a progress bar.
+- **`plot(basemap=...)` / `animate(basemap=...)`** — draw relief, coastlines and borders in the same call:
+  `True`, or a [`Basemap`](geo.md) for control.
+- **`plot(full_bleed=True)`** — fill the whole figure with the map, with no ticks, spines or margin. Pair it
+  with `add_colorbar=False`.
 - **The colour scale is chosen via the `ColorScaling` group object** —
   `plot(color=ColorScaling.power(gamma=...))`, `ColorScaling.sym_log(...)`,
   `ColorScaling.log()`, `ColorScaling.midpoint(at=...)`,
-  `ColorScaling.boundary(bounds=...)`, etc. (the loose
+  `ColorScaling.boundary(bounds=...)`, `ColorScaling.equalize()`, or a ready-made matplotlib norm (the loose
   `color_scale` keyword was removed and now raises).
 
 !!! note "Changes from earlier versions"
